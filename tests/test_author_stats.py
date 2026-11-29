@@ -1,19 +1,12 @@
-"""Test author stats."""
+"""Author statistics against the bundled Calibre test library."""
 
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent / "src"))
-
-from calibre_mcp.db.database import init_database
 from calibre_mcp.services.author_service import author_service
 
-# Initialize with L: library
-library_path = r"L:\Multimedia Files\Written Word\Calibre-Bibliothek"
-db_path = library_path + r"\metadata.db"
 
-init_database(db_path)
+def test_author_stats(test_database):
+    stats = author_service.get_author_stats()
 
-stats = author_service.get_author_stats()
-for _idx, _author in enumerate(stats["top_authors"][:10], 1):
-    pass
+    assert stats["total_authors"] == 3
+    counts = {a["name"]: a["book_count"] for a in stats["top_authors"]}
+    assert counts == {"Arthur Conan Doyle": 2, "Jane Austen": 1, "Mark Twain": 1}
+    assert stats["top_authors"][0]["name"] == "Arthur Conan Doyle"

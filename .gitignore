@@ -71,6 +71,7 @@ coverage-report-*/
 # Calibre specific
 data/
 metadata.db
+!tests/fixtures/test_library/metadata.db
 metadata_db_prefs_backup.json
 full-text-search.db
 
@@ -296,3 +297,6 @@ mcpb/src/
 
 # Local symlink to mcp-central-docs (absolute path; dangling in any clone, BUG-100)
 scripts/backup-repo.ps1
+
+# Calibre notes store (recreated on open; not needed by the test library)
+tests/fixtures/test_library/.calnotes/

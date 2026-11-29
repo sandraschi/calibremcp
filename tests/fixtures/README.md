@@ -5,13 +5,11 @@ This directory contains a minimal test Calibre library for automated testing and
 ## Structure
 
 ```
-test_library/
-├── metadata.db          # SQLite database with 4 test books
-└── [author directories]/
-    └── [book directories]/
-        ├── [id].epub    # Minimal EPUB files
-        ├── [id].pdf     # Minimal PDF files
-        └── [id].cbz     # Minimal CBZ files (comics)
+test_library/                 # a real Calibre library, written by Calibre itself
+├── metadata.db               # Calibre schema (39 tables, triggers), 4 books
+└── <Author>/<Title> (<id>)/
+    └── <Title> - <Author>.<fmt>
+source_books/                 # input files the builder adds as formats
 ```
 
 ## Test Data
@@ -20,20 +18,25 @@ test_library/
 - **3 authors**: Arthur Conan Doyle, Jane Austen, Mark Twain
 - **5 tags**: mystery, detective, classic, romance, adventure
 - **1 series**: Sherlock Holmes (2 books)
-- **6 format files**: EPUB, PDF, and CBZ (total ~15KB)
+- **6 formats**: EPUB, PDF and CBZ
+- Ratings and comments on every book
 
-## Setup
+## Rebuilding
 
-To create/update the test fixtures:
+`metadata.db` and the book folders are committed, so CI needs neither Calibre
+nor a real library. To change the data, edit `BOOKS` in
+`scripts/create_test_db.py` and run it on a machine with Calibre installed:
 
 ```bash
-# Create both database and files
-python scripts/setup_test_fixtures.py
-
-# Or create separately:
-python scripts/create_test_db.py      # Creates metadata.db
-python scripts/create_test_files.py   # Creates EPUB/PDF/CBZ files
+uv run python scripts/create_test_db.py
 ```
+
+It re-launches itself under `calibre-debug` (set `CALIBRE_DEBUG` if it is not
+on PATH) and writes the library through Calibre's own API, so it works even
+while the Calibre GUI or content server is running.
+
+Tests receive a per-session copy of the library (see `tests/conftest.py`), so
+writes during a test run never modify the committed fixture.
 
 ## Usage in Tests
 

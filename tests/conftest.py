@@ -5,6 +5,7 @@ Provides fixtures for test database and library setup.
 """
 
 import logging
+import shutil
 import sys
 from pathlib import Path
 
@@ -20,9 +21,16 @@ logging.basicConfig(level=logging.DEBUG, format="%(asctime)s - %(name)s - %(leve
 
 
 @pytest.fixture(scope="session")
-def test_library_path():
-    """Path to the test library directory."""
-    return Path(__file__).parent / "fixtures" / "test_library"
+def test_library_path(tmp_path_factory):
+    """Session copy of the bundled Calibre test library.
+
+    Tests get a throwaway copy so writes (tags, metadata edits) never touch the
+    committed fixture in tests/fixtures/test_library.
+    """
+    source = Path(__file__).parent / "fixtures" / "test_library"
+    target = tmp_path_factory.mktemp("calibre") / "test_library"
+    shutil.copytree(source, target)
+    return target
 
 
 @pytest.fixture(scope="session")
