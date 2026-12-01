@@ -26,7 +26,9 @@ TOOL_REGISTRY: dict[str, dict[str, Any]] = {}
 
 __all__ = ["BaseTool", "mcp_tool"]
 
-CALIBRE_BASE_DIR = Path("L:/Multimedia Files/Written Word")
+# Legacy name. The base directory is resolved at call time by
+# calibre_mcp.library_paths.configured_base_dir() (issue #8).
+CALIBRE_BASE_DIR: Path | None = None
 
 IGNORE_DIRS = {"__pycache__", ".mypy_cache", ".pytest_cache"}
 

@@ -18,6 +18,7 @@ from .config_discovery import (
     discover_calibre_libraries,
     get_active_calibre_library,
 )
+from .library_paths import configured_base_dir
 from .logging_config import get_logger, log_error, log_operation
 
 logger = get_logger("calibremcp.config")
@@ -354,10 +355,13 @@ class CalibreConfig(BaseModel):
                 if active_library:
                     self.local_library_path = active_library.path
                 else:
-                    # Prioritize libraries from L:\Multimedia Files\Written Word
-                    user_library_path = Path("L:/Multimedia Files/Written Word")
+                    # Prioritize libraries under the configured base directory
+                    # (CALIBRE_BASE_PATH), if there is one. No machine-specific default.
+                    user_library_path = configured_base_dir()
                     preferred_library = None
                     for _, lib_info in libraries.items():
+                        if user_library_path is None:
+                            break
                         # Check if library is in the user's preferred location
                         try:
                             if lib_info.path.is_relative_to(user_library_path) or str(lib_info.path).startswith(

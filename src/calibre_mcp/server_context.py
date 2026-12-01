@@ -4,7 +4,6 @@ Server context - holds get_api_client, current_library, etc.
 Extracted to break circular import: tools import from here instead of server.
 """
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
 if TYPE_CHECKING:
@@ -45,11 +44,11 @@ async def discover_libraries() -> dict[str, Any]:
     if config.local_library_path and config.local_library_path.exists():
         libraries["main"] = str(config.local_library_path)
 
-    base_dir = Path("L:/Multimedia Files/Written Word")
-    if base_dir.exists():
-        for item in base_dir.iterdir():
-            if item.is_dir() and (item / "metadata.db").exists():
-                libraries[item.name] = str(item)
+    # Libraries under CALIBRE_BASE_PATH / CALIBRE_LIBRARY_PATH. No machine-specific default.
+    from calibre_mcp.library_paths import discover_local_libraries
+
+    for _lib_name, _lib_path in discover_local_libraries().items():
+        libraries[_lib_name] = str(_lib_path)
 
     available_libraries = libraries
     return libraries

@@ -11,6 +11,7 @@ import platform
 from dataclasses import dataclass
 from pathlib import Path
 
+from .library_paths import configured_base_dir
 from .logging_config import get_logger, log_error, log_operation
 
 logger = get_logger("calibremcp.config_discovery")
@@ -59,7 +60,7 @@ class CalibreConfigDiscovery:
         Discover all available Calibre libraries using multiple methods.
 
         Priority:
-        1. Explicitly given directory (L:/Multimedia Files/Written Word) - highest priority
+        1. Explicitly given directory (CALIBRE_BASE_PATH) - highest priority
         2. Parse Calibre's JSON config files (library_infos.json, global.py.json) - fallback
 
         Returns:
@@ -68,8 +69,8 @@ class CalibreConfigDiscovery:
         libraries = {}
 
         # Method 1: Scan explicitly given directory first (highest priority)
-        user_library_path = Path("L:/Multimedia Files/Written Word")
-        if user_library_path.exists() and user_library_path.is_dir():
+        user_library_path = configured_base_dir()
+        if user_library_path is not None and user_library_path.is_dir():
             scanned_libraries = self._scan_directory_for_libraries(user_library_path)
             libraries.update(scanned_libraries)
 
@@ -306,11 +307,11 @@ class CalibreConfigDiscovery:
 
         # Common base directories to scan
         # PRIORITY: User's actual library location first
-        user_library_path = Path("L:/Multimedia Files/Written Word")
+        user_library_path = configured_base_dir()
         common_bases = []
 
-        # Add user's actual library location FIRST (highest priority)
-        if user_library_path.exists():
+        # Add the configured base directory FIRST (highest priority)
+        if user_library_path is not None and user_library_path.exists():
             common_bases.append(user_library_path)
 
         # Then add other common locations (lower priority)

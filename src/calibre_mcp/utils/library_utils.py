@@ -4,8 +4,9 @@ Utility functions for discovering and managing Calibre libraries.
 
 from pathlib import Path
 
-# Base directory containing Calibre libraries
-CALIBRE_BASE_DIR = Path("L:/Multimedia Files/Written Word")
+# Legacy name. The base directory is resolved at call time by
+# calibre_mcp.library_paths.configured_base_dir() (issue #8).
+CALIBRE_BASE_DIR: Path | None = None
 
 
 def discover_calibre_libraries() -> dict[str, Path]:
@@ -15,18 +16,9 @@ def discover_calibre_libraries() -> dict[str, Path]:
     Returns:
         Dict mapping library names to their paths
     """
-    libraries = {}
+    from calibre_mcp.library_paths import discover_local_libraries
 
-    if not CALIBRE_BASE_DIR.exists() or not CALIBRE_BASE_DIR.is_dir():
-        return {}
-
-    for item in CALIBRE_BASE_DIR.iterdir():
-        if item.is_dir():
-            metadata_db = item / "metadata.db"
-            if metadata_db.exists():
-                libraries[item.name] = item
-
-    return libraries
+    return discover_local_libraries()
 
 
 def get_library_metadata(library_path: Path) -> dict[str, any]:

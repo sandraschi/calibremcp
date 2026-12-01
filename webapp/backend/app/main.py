@@ -119,11 +119,30 @@ try:
 except Exception as e:
     logger.warning(f"Could not create FastMCP HTTP app: {e}")
 
+
+@contextlib.asynccontextmanager
+async def _app_lifespan(app_: FastAPI):
+    """FastMCP's lifespan plus this backend's own startup (issue #14).
+
+    FastAPI ignores @app.on_event("startup") handlers as soon as a lifespan is
+    passed, so library discovery and database initialisation never ran and every
+    DB-backed call failed until a manual /api/libraries/switch. Both now run here,
+    with FastMCP's session manager started first and shut down last.
+    """
+    if _mcp_app is not None:
+        async with _mcp_app.lifespan(app_):
+            await startup_event()
+            yield
+    else:
+        await startup_event()
+        yield
+
+
 app = FastAPI(
     title=settings.API_TITLE,
     description=settings.API_DESCRIPTION,
     version=settings.API_VERSION,
-    lifespan=_mcp_app.lifespan if _mcp_app else None,
+    lifespan=_app_lifespan,
 )
 
 # Mount FastMCP HTTP endpoints BEFORE other routers
@@ -132,9 +151,11 @@ if _mcp_app:
     logger.info("FastMCP HTTP endpoints mounted at /mcp (dual interface: stdio + HTTP)")
 
 
-@app.on_event("startup")
 async def startup_event():
-    """Initialize database and load library on startup."""
+    """Initialize database and load library on startup.
+
+    Called from _app_lifespan, not registered with on_event (see issue #14).
+    """
 
     # Re-check path on startup (uvicorn reloader may reset it)
     _current_file = Path(__file__).resolve()
