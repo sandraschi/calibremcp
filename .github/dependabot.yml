@@ -1,5 +1,5 @@
 # Managed by mcp-central-docs/scripts/set_fleet_dependabot.py (GITHUB_TRIAGE_STANDARD.md):
-# weekly, grouped, low noise. Edit the generator, not this file.
+# security updates only, version updates off. Edit the generator, not this file.
 version: 2
 updates:
 
@@ -10,11 +10,9 @@ updates:
       day: "monday"
       time: "05:00"
       timezone: "Europe/Vienna"
-    open-pull-requests-limit: 3
+    # 0 = no version-update PRs. Security updates ignore this limit and still open.
+    open-pull-requests-limit: 0
     groups:
-      pip-updates:
-        applies-to: version-updates
-        patterns: ["*"]
       pip-security:
         applies-to: security-updates
         patterns: ["*"]
@@ -29,11 +27,9 @@ updates:
       day: "monday"
       time: "05:00"
       timezone: "Europe/Vienna"
-    open-pull-requests-limit: 3
+    # 0 = no version-update PRs. Security updates ignore this limit and still open.
+    open-pull-requests-limit: 0
     groups:
-      github-actions-updates:
-        applies-to: version-updates
-        patterns: ["*"]
       github-actions-security:
         applies-to: security-updates
         patterns: ["*"]
