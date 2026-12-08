@@ -290,3 +290,6 @@ mcpb/src/
 
 # editor and agent backup files
 *.bak_*
+
+# Fleet backup artifacts (BUG-097; see mcp-central-docs/standards/GIT_AND_GITHUB.md)
+*.bak.*
