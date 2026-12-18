@@ -99,7 +99,7 @@ async def manage_metadata(
 
         elif operation == "show":
             try:
-                from ...services import book_service
+                from ...services.book_service import book_service
                 from ...tools.book_tools import search_books_helper
 
                 # Validate query parameter

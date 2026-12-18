@@ -1,3 +1,8 @@
+## Unreleased
+
+### Fixes
+- **manage_metadata(operation="show")**: use the shared `book_service` instance so showing book metadata no longer raises `AttributeError: module 'calibre_mcp.services.book_service' has no attribute 'get_by_id'`.
+
 ## Calibre MCP v1.10.0 (2026-10-15)
 
 ### Governance
