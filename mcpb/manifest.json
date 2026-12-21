@@ -8,8 +8,8 @@
     "type": "python",
     "entry_point": "src/calibre_mcp/server.py",
     "mcp_config": {
-      "command": "python",
-      "args": ["-m", "calibre_mcp"],
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "python", "-m", "calibre_mcp"],
       "env": {
         "PYTHONPATH": "${__dirname}/src",
         "PYTHONUNBUFFERED": "1"
