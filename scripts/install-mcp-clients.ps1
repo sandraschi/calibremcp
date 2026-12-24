@@ -1,227 +1,186 @@
-# Register Calibre MCP (stdio) in Cursor and/or Claude Desktop.
+#Requires -Version 5.1
+<#
+.SYNOPSIS
+Register (or remove) one MCP server in every detected AI client on this Windows machine.
+
+.DESCRIPTION
+CANONICAL COPY. Installers (Tauri/NSIS) vendor this file into their resources, because an
+installed app cannot reach the central repo. Drift is checked by audit-mcpb-bundles.ps1.
+
+Clients: Claude Desktop, Cursor, Antigravity, Windsurf, OpenCode (JSON config files) and
+Claude Code (through its own `claude mcp` CLI, never by editing ~/.claude.json).
+Only clients that are actually installed are touched. For each config file the script
+backs it up (timestamped .bak next to it), MERGES a single entry (never replaces the file),
+and is idempotent. -Uninstall removes the entry called -Name, whoever wrote it. With -OwnedOnly
+(installers) an entry whose command is not -Command belongs to someone else: it is neither
+overwritten nor removed.
+
+OpenCode's config may contain comments (JSONC) which Windows PowerShell 5.1 cannot parse;
+in that case the file is left untouched and the manual snippet is printed.
+
+.EXAMPLE
+.\install-mcp-clients.ps1 -Name onenote-mcp -Command "C:\...\onenote-mcp-backend.exe" -Env @{ MCP_TRANSPORT = 'stdio' }
+.\install-mcp-clients.ps1 -Name onenote-mcp -List
+.\install-mcp-clients.ps1 -Name onenote-mcp -Uninstall
+#>
+[CmdletBinding()]
 param(
-    [string]$InstallDir,
-    [switch]$Cursor,
-    [switch]$Claude,
-    [switch]$Interactive
+    [Parameter(Mandatory = $true)][string]$Name,
+    [string]$Command,
+    [string[]]$Arguments = @(),
+    [hashtable]$Env = @{},
+    # KEY=VALUE pairs; the way to pass env when invoked via `powershell -File` (installers).
+    [string[]]$EnvPairs = @(),
+    [ValidateSet('claude-desktop', 'cursor', 'antigravity', 'windsurf', 'opencode', 'claude-code')]
+    [string[]]$Clients,
+    [switch]$Uninstall,
+    # Leave an entry alone when its command is not -Command. Needs -Command, also with -Uninstall.
+    [switch]$OwnedOnly,
+    [switch]$List,
+    [switch]$DryRun,
+    # Machine-readable result: one JSON array [{id,label,status,detail}] on stdout, nothing else.
+    # status: not-found | present | absent | registered | updated | removed | kept | skipped | dry-run
+    [switch]$Json,
+    # Test hook: resolve USERPROFILE / APPDATA under this folder instead of the real ones.
+    [string]$ConfigRoot
 )
+$ErrorActionPreference = 'Stop'
 
-$ErrorActionPreference = "Stop"
+if (-not $Uninstall -and -not $List -and -not $Command) { throw '-Command is required unless -Uninstall or -List.' }
+if ($OwnedOnly -and -not $Command) { throw '-OwnedOnly needs -Command to recognise its own entry.' }
+foreach ($p in $EnvPairs) {
+    $i = $p.IndexOf('=')
+    if ($i -lt 1) { throw "-EnvPairs entry must be KEY=VALUE, got '$p'" }
+    $Env[$p.Substring(0, $i)] = $p.Substring($i + 1)
+}
+$userHome = if ($ConfigRoot) { Join-Path $ConfigRoot 'home' } else { $env:USERPROFILE }
+$appData = if ($ConfigRoot) { Join-Path $ConfigRoot 'appdata' } else { $env:APPDATA }
+$utf8 = New-Object System.Text.UTF8Encoding($false)
 
-$ServerKey = "calibre-mcp"
+# name, detect-dir, config file, entries key, shape
+$defs = @(
+    @{ Id = 'claude-desktop'; Label = 'Claude Desktop'; Dir = "$appData\Claude"; File = "$appData\Claude\claude_desktop_config.json"; Key = 'mcpServers'; Shape = 'std' },
+    @{ Id = 'cursor'; Label = 'Cursor'; Dir = "$userHome\.cursor"; File = "$userHome\.cursor\mcp.json"; Key = 'mcpServers'; Shape = 'std' },
+    @{ Id = 'antigravity'; Label = 'Antigravity'; Dir = "$userHome\.gemini\config"; File = "$userHome\.gemini\config\mcp_config.json"; Key = 'mcpServers'; Shape = 'std' },
+    @{ Id = 'windsurf'; Label = 'Windsurf'; Dir = "$userHome\.codeium\windsurf"; File = "$userHome\.codeium\windsurf\mcp_config.json"; Key = 'mcpServers'; Shape = 'std' },
+    @{ Id = 'opencode'; Label = 'OpenCode'; Dir = "$userHome\.config\opencode"; File = "$userHome\.config\opencode\opencode.json"; Key = 'mcp'; Shape = 'opencode' }
+)
+if ($Clients) { $defs = $defs | Where-Object { $Clients -contains $_.Id } }
 
-function Get-BackendExePath {
-    param([string]$Root)
-    $candidates = @(
-        (Join-Path $Root "resources\calibre-mcp-backend.exe"),
-        (Join-Path $Root "calibre-mcp-backend.exe")
-    )
-    foreach ($path in $candidates) {
-        if (Test-Path -LiteralPath $path) {
-            return (Resolve-Path -LiteralPath $path).Path
-        }
+function Read-JsonFile([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { return $null }
+    $text = [IO.File]::ReadAllText($Path).TrimStart([char]0xFEFF)
+    if ($text.Trim() -eq '') { return [pscustomobject]@{} }
+    # Comments (JSONC) would be silently dropped on rewrite, so refuse. Look only OUTSIDE string
+    # literals: a glob like "src/**/*.ts" inside a value is not a comment.
+    $outsideStrings = [regex]::Replace($text, '"(?:\\.|[^"\\])*"', '""')
+    if ($outsideStrings -match '//' -or $outsideStrings -match '/\*') { throw 'JSONC' }
+    return ($text | ConvertFrom-Json)
+}
+
+function New-Entry($shape) {
+    if ($shape -eq 'opencode') {
+        $e = [ordered]@{ type = 'local'; command = @($Command) + @($Arguments); enabled = $true }
+        if ($Env.Count) { $e['environment'] = $Env }
+        return [pscustomobject]$e
     }
-    throw "Bundled backend not found under $Root"
+    $e = [ordered]@{ command = $Command }
+    if ($Arguments.Count) { $e['args'] = @($Arguments) }
+    if ($Env.Count) { $e['env'] = $Env }
+    return [pscustomobject]$e
 }
 
-function Get-CursorConfigPath {
-    Join-Path $env:USERPROFILE ".cursor\mcp.json"
+$results = New-Object System.Collections.ArrayList
+$idByLabel = @{ 'Claude Code' = 'claude-code' }
+foreach ($d0 in $defs) { $idByLabel[$d0.Label] = $d0.Id }
+
+function Write-Result($label, $status, $detail) {
+    [void]$results.Add([pscustomobject]@{ id = $idByLabel[$label]; label = $label; status = $status; detail = [string]$detail })
+    if ($Json) { return }
+    $color = switch ($status) { 'registered' { 'Green' } 'updated' { 'Green' } 'removed' { 'Green' } 'present' { 'Cyan' } 'skipped' { 'Yellow' } default { 'Gray' } }
+    Write-Host ("  {0,-15} {1,-11} {2}" -f $label, $status, $detail) -ForegroundColor $color
 }
 
-function Get-ClaudeConfigPath {
-    Join-Path $env:APPDATA "Claude\claude_desktop_config.json"
-}
-
-function Backup-ConfigFile {
-    param([string]$Path)
-    if (-not (Test-Path -LiteralPath $Path)) {
-        return $null
+foreach ($d in $defs) {
+    if (-not (Test-Path -LiteralPath $d.Dir)) { Write-Result $d.Label 'not-found' ''; continue }
+    try { $cfg = Read-JsonFile $d.File }
+    catch {
+        $why = if ($_.Exception.Message -eq 'JSONC') { 'config has comments' } else { "config is not valid JSON ($($_.Exception.Message))" }
+        Write-Result $d.Label 'skipped' "$why; left untouched. Add '$Name' manually to $($d.File)"
+        continue
     }
-    $dir = Split-Path -Parent $Path
-    $file = Split-Path -Leaf $Path
-    $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
-    if ($file -match '^(.+)\.json$') {
-        $backupName = "$($Matches[1])_$stamp.json.bak"
+    $has = $cfg -and $cfg.PSObject.Properties[$d.Key] -and $cfg.($d.Key).PSObject.Properties[$Name]
+
+    if ($List) { Write-Result $d.Label ($(if ($has) { 'present' } else { 'absent' })) $d.File; continue }
+    if ($Uninstall -and -not $has) { Write-Result $d.Label 'absent' ''; continue }
+    if ($OwnedOnly -and $has) {
+        $owner = [string]@($cfg.($d.Key).$Name.command)[0]
+        if ($owner -ne $Command) { Write-Result $d.Label 'kept' "existing '$Name' entry belongs to another install"; continue }
+    }
+    if ($DryRun) { Write-Result $d.Label 'dry-run' $d.File; continue }
+
+    if ($null -eq $cfg) { $cfg = [pscustomobject]@{} }
+    if (Test-Path -LiteralPath $d.File) {
+        $bak = "$($d.File)." + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.bak'
+        Copy-Item -LiteralPath $d.File $bak
+    }
+    if (-not $cfg.PSObject.Properties[$d.Key]) { $cfg | Add-Member -NotePropertyName $d.Key -NotePropertyValue ([pscustomobject]@{}) }
+    if ($Uninstall) {
+        $cfg.($d.Key).PSObject.Properties.Remove($Name)
+        $status = 'removed'
     } else {
-        $backupName = "${file}_$stamp.bak"
+        $cfg.($d.Key) | Add-Member -NotePropertyName $Name -NotePropertyValue (New-Entry $d.Shape) -Force
+        $status = if ($has) { 'updated' } else { 'registered' }
     }
-    $backup = Join-Path $dir $backupName
-    Copy-Item -LiteralPath $Path -Destination $backup -Force
-    Write-Host "Backup: $backup"
-    return $backup
+    New-Item -ItemType Directory -Force -Path (Split-Path $d.File -Parent) | Out-Null
+    [IO.File]::WriteAllText($d.File, ($cfg | ConvertTo-Json -Depth 32), $utf8)
+    Write-Result $d.Label $status $d.File
 }
 
-function ConvertTo-HashtableRecursive {
-    param($InputObject)
-    if ($null -eq $InputObject) { return $null }
-    if ($InputObject -is [System.Collections.IDictionary]) {
-        $out = [ordered]@{}
-        foreach ($key in $InputObject.Keys) {
-            $out[$key] = ConvertTo-HashtableRecursive $InputObject[$key]
-        }
-        return $out
+# Claude Code: use its own CLI (its ~/.claude.json holds much unrelated state; never hand-edit it).
+if (-not $Clients -or $Clients -contains 'claude-code') {
+    $cc = Get-Command claude -ErrorAction SilentlyContinue
+    # `claude mcp ...` writes failures to stderr; under -ErrorAction Stop (PS 5.1) that becomes a
+    # terminating NativeCommandError, so run it with Continue and judge by exit code only.
+    function Invoke-Claude([string[]]$CliArgs) {
+        $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        try { & claude @CliArgs *> $null; return $LASTEXITCODE } finally { $ErrorActionPreference = $prev }
     }
-    if ($InputObject -is [System.Array]) {
-        return @($InputObject | ForEach-Object { ConvertTo-HashtableRecursive $_ })
+    # 'free' = no entry, 'own' = its command is ours, 'other' = someone else's or unreadable.
+    # Read the file (never write it): `claude mcp get` says "No MCP server named" for an entry that
+    # is only blocked by deniedMcpServers, and the installer then replaced it (arxiv-mcp 0.7.1).
+    function Get-ClaudeOwner {
+        $file = Join-Path $userHome '.claude.json'
+        if (-not (Test-Path -LiteralPath $file)) { return 'free' }
+        try {
+            # Not plain ConvertFrom-Json: the file can hold keys that differ only in case (D:/ and d:/).
+            $text = [IO.File]::ReadAllText($file)
+            if ($PSVersionTable.PSVersion.Major -ge 6) { $state = ConvertFrom-Json $text -AsHashtable }
+            else {
+                Add-Type -AssemblyName System.Web.Extensions
+                $parser = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+                $parser.MaxJsonLength = [int]::MaxValue
+                $parser.RecursionLimit = 1000
+                $state = $parser.DeserializeObject($text)
+            }
+        } catch { return 'other' }
+        $servers = $state['mcpServers']
+        if (-not $servers -or -not $servers.ContainsKey($Name)) { return 'free' }
+        if ([string]$servers[$Name]['command'] -eq $Command) { return 'own' }
+        return 'other'
     }
-    if ($InputObject -is [pscustomobject]) {
-        $out = [ordered]@{}
-        foreach ($prop in $InputObject.PSObject.Properties) {
-            $out[$prop.Name] = ConvertTo-HashtableRecursive $prop.Value
-        }
-        return $out
-    }
-    return $InputObject
-}
-
-function Read-ConfigDocument {
-    param([string]$Path)
-    $doc = [ordered]@{}
-    if (Test-Path -LiteralPath $Path) {
-        $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
-        if (-not [string]::IsNullOrWhiteSpace($raw)) {
-            $parsed = $raw | ConvertFrom-Json
-            $doc = ConvertTo-HashtableRecursive $parsed
-        }
-    }
-    return $doc
-}
-
-function Register-McpClient {
-    param(
-        [string]$Path,
-        [string]$BackendExe
-    )
-
-    $beforeCount = 0
-    if (Test-Path -LiteralPath $Path) {
-        $existing = Read-ConfigDocument -Path $Path
-        if ($existing.mcpServers) {
-            $beforeCount = @($existing.mcpServers.Keys).Count
-        }
-    }
-
-    $null = Backup-ConfigFile -Path $Path
-
-    $doc = Read-ConfigDocument -Path $Path
-    if (-not $doc.mcpServers) {
-        $doc.mcpServers = [ordered]@{}
-    } elseif ($doc.mcpServers -isnot [System.Collections.IDictionary]) {
-        $doc.mcpServers = ConvertTo-HashtableRecursive $doc.mcpServers
-    }
-
-    $doc.mcpServers[$ServerKey] = [ordered]@{
-        command = $BackendExe
-        args    = @("--stdio")
-    }
-
-    $afterCount = @($doc.mcpServers.Keys).Count
-    if ($beforeCount -gt 0 -and $afterCount -lt $beforeCount) {
-        throw "Refusing to write $Path: would drop MCP servers ($beforeCount -> $afterCount)."
-    }
-
-    $parent = Split-Path -Parent $Path
-    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
-    }
-
-    $json = ($doc | ConvertTo-Json -Depth 32)
-    [System.IO.File]::WriteAllText($Path, $json, [System.Text.UTF8Encoding]::new($false))
-}
-
-function Show-InstallDialog {
-    Add-Type -AssemblyName System.Windows.Forms
-    Add-Type -AssemblyName System.Drawing
-
-    $form = New-Object System.Windows.Forms.Form
-    $form.Text = "Calibre MCP - AI client setup"
-    $form.Width = 500
-    $form.Height = 300
-    $form.StartPosition = "CenterScreen"
-    $form.FormBorderStyle = "FixedDialog"
-    $form.MaximizeBox = $false
-    $form.MinimizeBox = $false
-
-    $label = New-Object System.Windows.Forms.Label
-    $label.Text = "Register Calibre MCP for stdio (JSON-RPC). Cursor / Claude spawn the bundled server - no separate Python install.`n`nThe desktop app can still run for the web UI (HTTP backend on port 10720)."
-    $label.AutoSize = $false
-    $label.Width = 460
-    $label.Height = 80
-    $label.Location = New-Object System.Drawing.Point(15, 15)
-    $form.Controls.Add($label)
-
-    $cursorBox = New-Object System.Windows.Forms.CheckBox
-    $cursorBox.Text = "Cursor (%USERPROFILE%\.cursor\mcp.json)"
-    $cursorBox.Checked = $true
-    $cursorBox.Location = New-Object System.Drawing.Point(20, 105)
-    $form.Controls.Add($cursorBox)
-
-    $claudeBox = New-Object System.Windows.Forms.CheckBox
-    $claudeBox.Text = "Claude Desktop (claude_desktop_config.json)"
-    $claudeBox.Checked = $false
-    $claudeBox.Location = New-Object System.Drawing.Point(20, 135)
-    $form.Controls.Add($claudeBox)
-
-    $ok = New-Object System.Windows.Forms.Button
-    $ok.Text = "Register"
-    $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
-    $ok.Location = New-Object System.Drawing.Point(290, 200)
-    $form.Controls.Add($ok)
-
-    $skip = New-Object System.Windows.Forms.Button
-    $skip.Text = "Skip"
-    $skip.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-    $skip.Location = New-Object System.Drawing.Point(380, 200)
-    $form.Controls.Add($skip)
-
-    $form.AcceptButton = $ok
-    $form.CancelButton = $skip
-    $result = $form.ShowDialog()
-
-    return [pscustomobject]@{
-        Proceed = ($result -eq [System.Windows.Forms.DialogResult]::OK)
-        Cursor  = $cursorBox.Checked
-        Claude  = $claudeBox.Checked
+    if (-not $cc -or $ConfigRoot) { Write-Result 'Claude Code' 'not-found' '' }
+    elseif ($List) { Write-Result 'Claude Code' ($(if ((Invoke-Claude @('mcp', 'get', $Name)) -eq 0) { 'present' } else { 'absent' })) '(user scope)' }
+    elseif ($OwnedOnly -and (Get-ClaudeOwner) -eq 'other') { Write-Result 'Claude Code' 'kept' "existing '$Name' entry belongs to another install" }
+    elseif ($DryRun) { Write-Result 'Claude Code' 'dry-run' '' }
+    elseif ($Uninstall) { [void](Invoke-Claude @('mcp', 'remove', '--scope', 'user', $Name)); Write-Result 'Claude Code' 'removed' '(user scope)' }
+    else {
+        [void](Invoke-Claude @('mcp', 'remove', '--scope', 'user', $Name))
+        $ccArgs = @('mcp', 'add', '--scope', 'user', $Name)
+        foreach ($k in $Env.Keys) { $ccArgs += @('-e', "$k=$($Env[$k])") }
+        $ccArgs += @('--', $Command) + $Arguments
+        Write-Result 'Claude Code' ($(if ((Invoke-Claude $ccArgs) -eq 0) { 'registered' } else { 'skipped' })) '(user scope)'
     }
 }
-
-if ([string]::IsNullOrWhiteSpace($InstallDir)) {
-    $InstallDir = Split-Path -Parent $PSScriptRoot
-    if ($InstallDir -match "resources$") {
-        $InstallDir = Split-Path -Parent $InstallDir
-    }
-}
-
-$backendExe = Get-BackendExePath -Root $InstallDir
-
-if ($Interactive -and -not $Cursor -and -not $Claude) {
-    $choice = Show-InstallDialog
-    if (-not $choice.Proceed) {
-        Write-Host "Skipped MCP client registration."
-        exit 0
-    }
-    if ($choice.Cursor) { $Cursor = $true }
-    if ($choice.Claude) { $Claude = $true }
-}
-
-if (-not $Cursor -and -not $Claude) {
-    Write-Host "Nothing to register. Pass -Cursor, -Claude, or -Interactive."
-    exit 0
-}
-
-$updated = @()
-if ($Cursor) {
-    $path = Get-CursorConfigPath
-    Register-McpClient -Path $path -BackendExe $backendExe
-    $updated += "Cursor ($path)"
-}
-if ($Claude) {
-    $path = Get-ClaudeConfigPath
-    Register-McpClient -Path $path -BackendExe $backendExe
-    $updated += "Claude Desktop ($path)"
-}
-
-Write-Host "Registered $ServerKey (stdio) -> $backendExe --stdio"
-foreach ($item in $updated) {
-    Write-Host "  - $item"
-}
+if ($Json) { ConvertTo-Json -InputObject @($results) -Depth 4 -Compress }
+else { Write-Host 'Restart the AI client(s) above to load the change.' }
