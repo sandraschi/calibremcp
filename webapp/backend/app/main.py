@@ -5,6 +5,7 @@ import contextlib
 import logging
 import logging.handlers
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -46,11 +47,15 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 class SPAStaticFiles(StaticFiles):
     async def get_response(self, path: str, scope):
+        # The static export has one detail page per kind, built for id 0 (common/runtime.ts).
+        path = re.sub(r"^(book|series)([\\/])\d+(?=[\\/]|$)", r"\1\g<2>0", path)
         response = await super().get_response(path, scope)
         if response.status_code == 404:
             response = await super().get_response("index.html", scope)
         return response
 
+
+from calibre_mcp.runtime import data_dir  # noqa: E402
 
 from .api import (  # noqa: E402, I001
     analysis,
@@ -61,8 +66,8 @@ from .api import (  # noqa: E402, I001
     bulk,
     canon,
     collections,
-    contents,
     comments,
+    contents,
     export,
     files,
     fleet,
@@ -81,11 +86,15 @@ from .api import (  # noqa: E402, I001
     tags,
     viewer,
     webapp_launch,
+)
+from .api import (  # noqa: E402
     settings as api_settings,
 )
 from .cache import get_libraries_cache, update_current_library, update_libraries_cache  # noqa: E402
 from .config import settings  # noqa: E402
 from .mcp_access_log_filter import configure_quiet_mcp_http_logging  # noqa: E402
+from .request_log import LOG_PATH as REQUEST_LOG_PATH  # noqa: E402
+from .request_log import RequestLog, RequestLogMiddleware  # noqa: E402
 
 try:
     import prometheus_client
@@ -95,7 +104,7 @@ except ImportError:
     PROMETHEUS_AVAILABLE = False
 
 # Ensure logs dir exists and add file handler for webapp (rotation via logging.handlers)
-_log_dir = project_root / "logs"
+_log_dir = data_dir() / "logs"
 _log_dir.mkdir(parents=True, exist_ok=True)
 _log_file = _log_dir / "webapp.log"
 _handler = logging.handlers.RotatingFileHandler(_log_file, maxBytes=10 * 1024 * 1024, backupCount=5, encoding="utf-8")
@@ -424,6 +433,16 @@ async def debug_import():
     return info
 
 
+request_log = RequestLog()
+app.add_middleware(RequestLogMiddleware, log=request_log)
+
+
+@app.get(REQUEST_LOG_PATH)
+async def get_request_log():
+    """Recent requests; the installer smoke test uses it to prove that the pages reach this backend."""
+    return request_log.snapshot()
+
+
 @app.get("/api/v1/diagnostics")
 async def get_cua_diagnostics():
     """CUA diagnostics - backend, system, tools, window, Tesseract status."""
@@ -450,16 +469,19 @@ async def get_cua_diagnostics():
             )
         ).returncode == 0
     with contextlib.suppress(Exception):
-        import pywinauto
+        import ctypes
 
-        a = pywinauto.Application(backend="uia").connect(title_re="Calibre MCP")
-        win = a.window(title_re="Calibre MCP")
-        win.wait("visible", timeout=2)
-        window = True
+        # A plain title lookup. Automation libraries wait for every hung program on the desktop.
+        window = bool(ctypes.windll.user32.FindWindowW(None, "Calibre MCP"))
     return {
         "success": True,
         "data": {
-            "backend": {"status": "ok", "version": "1.9.0", "uptime_seconds": uptime, "port": 10720},
+            "backend": {
+                "status": "ok",
+                "version": settings.API_VERSION,
+                "uptime_seconds": uptime,
+                "port": settings.PORT,
+            },
             "system": {"cpu_percent": cpu, "memory_percent": mem, "disk_percent": disk},
             "tools": {"total": _count_tools(), "categories": ["calibre"]},
             "errors": {"count": 0, "recent": []},

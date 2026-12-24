@@ -5,6 +5,9 @@ from pathlib import Path
 
 from fastapi import APIRouter, Query
 
+from calibre_mcp.logging_config import DEFAULT_LOG_FILE
+from calibre_mcp.runtime import data_dir, is_installed
+
 router = APIRouter()
 
 
@@ -14,14 +17,17 @@ def _log_path() -> Path | None:
         p = Path(os.environ["LOG_FILE"])
         if p.is_absolute():
             return p if p.exists() else None
-    # Project root: backend/app/api -> 5 levels up
-    root = Path(__file__).resolve().parent.parent.parent.parent.parent
+    root = data_dir()
+    if is_installed():
+        web_log = root / "logs" / "webapp.log"
+        return web_log if web_log.exists() else None
     candidates = [
         root / "logs" / "calibremcp.log",
         root / "logs" / "webapp.log",
         root / "log" / "calibremcp.log",
         Path("logs") / "calibremcp.log",
         Path("logs") / "webapp.log",
+        DEFAULT_LOG_FILE,
     ]
     for c in candidates:
         if c.exists():
@@ -51,7 +57,7 @@ async def get_logs(
         lines = [ln for ln in lines if fl in ln.lower()]
     if level:
         lv = level.upper()
-        lines = [ln for ln in lines if f'"level":"{lv}"' in ln or f'"level": "{lv}"' in ln]
+        lines = [ln for ln in lines if f'"level":"{lv}"' in ln or f'"level": "{lv}"' in ln or f" - {lv} - " in ln]
 
     total = len(lines)
     lines = lines[-tail:] if tail < total else lines

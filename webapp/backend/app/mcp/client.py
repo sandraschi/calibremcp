@@ -57,6 +57,8 @@ except ImportError as e:
         f"Try: pip install -e . from project root"
     )
 
+from calibre_mcp.runtime import backend_port  # noqa: E402
+
 from ..utils.errors import MCPError  # noqa: E402
 
 
@@ -105,10 +107,10 @@ class MCPClient:
     def __init__(self):
         self.process: subprocess.Popen | None = None
         self._lock = asyncio.Lock()
-        # Use HTTP transport via backend's mounted FastMCP endpoints
-        # FastMCP HTTP is mounted at /mcp on the same backend server (10720 reservoir; 13000 in Docker).
-        self.use_http = os.getenv("MCP_USE_HTTP", "true").lower() == "true"
-        backend_url = os.getenv("BACKEND_URL", "http://127.0.0.1:10720")
+        # Tools are called in this process. MCP_USE_HTTP=true goes through /mcp instead: by
+        # default this backend's own, never a fixed port that another copy may be serving.
+        self.use_http = os.getenv("MCP_USE_HTTP", "false").lower() == "true"
+        backend_url = os.getenv("BACKEND_URL") or f"http://127.0.0.1:{backend_port()}"
         self.mcp_url = f"{backend_url}/mcp"
         self._http_client: httpx.AsyncClient | None = None
 

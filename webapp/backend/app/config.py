@@ -5,6 +5,9 @@ import os
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from calibre_mcp._version import __version__
+from calibre_mcp.runtime import backend_port, data_dir
+
 
 class Settings(BaseSettings):
     """Application settings."""
@@ -17,20 +20,17 @@ class Settings(BaseSettings):
 
     # API Configuration
     API_TITLE: str = "Calibre Webapp API"
-    API_VERSION: str = "1.9.0"
+    API_VERSION: str = __version__
     API_DESCRIPTION: str = "HTTP API wrapper for CalibreMCP server"
 
     # Server Configuration
     HOST: str = "127.0.0.1"
-    PORT: int = 10720
+    PORT: int = backend_port()
     RELOAD: bool = True
 
     # Configuration Path (Mirror settings persistence)
-    # Repo root (webapp/backend/app/config.py -> parents[3]); was hardcoded to the
-    # author's D:/Dev/repos checkout.
-    CALIBRE_CONFIG_PATH: str = os.path.normpath(
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "config.json")
-    )
+    # Repo root, or the per-user data folder in the installed app.
+    CALIBRE_CONFIG_PATH: str = str(data_dir() / "config.json")
 
     # CORS Configuration (comma-separated string in .env)
     CORS_ORIGINS: str = (
@@ -62,7 +62,7 @@ class Settings(BaseSettings):
     # false = direct in-process calls (faster, recommended for webapp)
     # true = HTTP to /mcp (adds latency, can deadlock; use only for stdio MCP clients)
     MCP_USE_HTTP: bool = False
-    BACKEND_URL: str = "http://127.0.0.1:10720"
+    BACKEND_URL: str = f"http://127.0.0.1:{backend_port()}"
 
     @field_validator("MCP_USE_HTTP", mode="before")
     @classmethod
