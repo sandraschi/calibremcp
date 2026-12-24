@@ -34,7 +34,7 @@ manage_books Portmanteau for CRUD. Operations: add (from file), get (basic info)
 
 ### 2.4 Metadata Management (manage_metadata)
 
-Operations: update (bulk field updates across books), organize_tags (AI-powered tag cleanup), fix_issues (auto-fix metadata problems), show (deep metadata view). Parameters: updates list of {book_id, field, value}, query for search, author filter, open_browser to show in Calibre GUI. Fields include title, author_sort, rating, tags, series, series_index, publisher, pubdate, comments.
+Operations: update (bulk field updates across books), show (deep metadata view); organize_tags and fix_issues are planned and return an error. Parameters: updates list of {book_id, field, value}, query for search, author filter, open_browser to show in Calibre GUI. Fields include title, author_sort, rating, tags, series, series_index, publisher, pubdate, comments.
 
 ### 2.5 Tag Management (manage_tags)
 
