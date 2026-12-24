@@ -65,6 +65,7 @@ dev = [
 ]
 
 [project.scripts]
+calibre-mcp = "calibre_mcp.__main__:run"
 schip-mcp-calibre = "calibre_mcp.__main__:run"
 
 [project.urls]
