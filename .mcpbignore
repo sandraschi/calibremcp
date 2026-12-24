@@ -23,3 +23,9 @@ build/
 native/
 web_sota/
 scripts/
+
+# Backups and packing helpers
+*.bak
+run_server.py
+pack.ps1
+verify_pack.py

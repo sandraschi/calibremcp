@@ -21,7 +21,13 @@ from pathlib import Path
 
 def _env_path(name: str) -> Path | None:
     raw = os.environ.get(name, "").strip().strip('"').strip("'")
-    return Path(raw).expanduser() if raw else None
+    # Claude Desktop hands over an optional setting that was left empty as "" or unexpanded.
+    return Path(raw).expanduser() if raw and not raw.startswith("${") else None
+
+
+def configured_library_path() -> Path | None:
+    """CALIBRE_LIBRARY_PATH, or None when it is missing or empty."""
+    return _env_path("CALIBRE_LIBRARY_PATH")
 
 
 def active_library_dir() -> Path | None:

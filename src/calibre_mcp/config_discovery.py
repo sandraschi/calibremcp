@@ -11,7 +11,7 @@ import platform
 from dataclasses import dataclass
 from pathlib import Path
 
-from .library_paths import configured_base_dir
+from .library_paths import configured_base_dir, configured_library_path
 from .logging_config import get_logger, log_error, log_operation
 
 logger = get_logger("calibremcp.config_discovery")
@@ -332,8 +332,9 @@ class CalibreConfigDiscovery:
             common_bases.append(default_windows_path)
 
         # Add environment-specific paths
-        if "CALIBRE_LIBRARY_PATH" in os.environ:
-            common_bases.append(Path(os.environ["CALIBRE_LIBRARY_PATH"]))
+        single = configured_library_path()
+        if single is not None:
+            common_bases.append(single)
 
         for base_dir in common_bases:
             if base_dir.exists() and base_dir.is_dir():
@@ -362,8 +363,8 @@ class CalibreConfigDiscovery:
         libraries = {}
 
         # Check for CALIBRE_LIBRARY_PATH
-        if "CALIBRE_LIBRARY_PATH" in os.environ:
-            library_path = Path(os.environ["CALIBRE_LIBRARY_PATH"])
+        library_path = configured_library_path()
+        if library_path is not None:
             if library_path.exists() and (library_path / "metadata.db").exists():
                 libraries["env_main"] = CalibreLibrary(
                     name="env_main",

@@ -1,7 +1,7 @@
 {
   "manifest_version": "0.2",
   "name": "calibremcp",
-  "version": "1.9.0",
+  "version": "1.11.0",
   "description": "FastMCP 3.1+ Calibre library MCP with portmanteau tools, RAG, prompts, and agentic workflows.",
   "author": {
     "name": "sandraschi",
@@ -19,7 +19,9 @@
       "args": ["-m", "calibre_mcp"],
       "env": {
         "PYTHONPATH": "${__dirname}/src",
-        "PYTHONUNBUFFERED": "1"
+        "PYTHONUNBUFFERED": "1",
+        "CALIBRE_LIBRARY_PATH": "${user_config.calibre_library_path}",
+        "CALIBRE_TIMEOUT": "${user_config.timeout}"
       }
     }
   },
@@ -39,6 +41,9 @@
     }
   },
   "tools": [
+    { "name": "calibre_ocr", "description": "Convert scanned books and images to text with OCR" },
+    { "name": "canon_coverage", "description": "Compare the library with canon lists (Gutenberg top 100, Nobel laureates, your own list) and show what is missing" },
+    { "name": "inspect_contents", "description": "Index and search the works contained in omnibus and collected-works e-books" },
     { "name": "manage_libraries", "description": "List, switch, scan, and inspect Calibre e-book libraries and databases" },
     { "name": "search_fulltext", "description": "Full-text search across books using Calibre FTS indexing with snippet extraction" },
     { "name": "manage_books", "description": "CRUD operations, format downloads, and bulk operations for books in the library" },
