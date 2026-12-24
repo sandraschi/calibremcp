@@ -1,9 +1,9 @@
 {
   "productName": "Calibre MCP",
-  "version": "1.9.0",
+  "version": "1.11.0",
   "identifier": "ai.fleet.calibre-mcp",
   "build": {
-    "frontendDist": "../webapp/frontend/out",
+    "frontendDist": "./ui",
     "devUrl": "http://localhost:10721",
     "beforeDevCommand": "npm --prefix ../webapp/frontend run dev"
   },
@@ -19,7 +19,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' http://127.0.0.1:10720 ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
     }
   },
   "bundle": {
@@ -45,7 +45,8 @@
       },
       "nsis": {
         "installMode": "currentUser",
-        "installerHooks": "./windows/hooks.nsh"
+        "installerHooks": "./windows/hooks.nsh",
+        "template": "./windows/installer.nsi"
       }
     }
   },

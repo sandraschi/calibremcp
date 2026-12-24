@@ -1,19 +1,37 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod backend;
-mod mcp_setup;
 
-use backend::{BackendProcess, spawn_backend};
-use mcp_setup::offer_mcp_client_setup;
-use std::time::Duration;
-use tauri::{Emitter, Manager};
+use backend::{log_line, spawn_backend, stop_managed_child, wait_until_ready, BackendProcess, BACKEND_PORT};
+use tauri::Manager;
 
-#[tauri::command]
-async fn start_backend(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, BackendProcess>,
-) -> Result<String, String> {
-    spawn_backend(app, &*state)
+/// Start the backend, then replace the start page (ui/index.html) with the app's pages,
+/// which the backend serves. A failure is shown on the start page.
+fn start(app: tauri::AppHandle) {
+    let state = app.state::<BackendProcess>();
+    let result = spawn_backend(app.clone(), &state).and_then(|_| wait_until_ready(&app, &state));
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    match result {
+        Ok(()) => {
+            let url = format!("http://127.0.0.1:{BACKEND_PORT}/app/");
+            let _ = window.navigate(tauri::Url::parse(&url).unwrap());
+        }
+        Err(message) => {
+            log_line(&app, &format!("start failed: {message}"));
+            let logs = app
+                .path()
+                .app_log_dir()
+                .map(|d| d.display().to_string())
+                .unwrap_or_default();
+            let text = serde_json::to_string(&format!(
+                "Calibre MCP could not start: {message}. Logs: {logs}"
+            ))
+            .unwrap();
+            let _ = window.eval(&format!("window.showError({text})"));
+        }
+    }
 }
 
 fn main() {
@@ -22,48 +40,9 @@ fn main() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_process::init())
         .manage(BackendProcess(std::sync::Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![start_backend])
         .setup(|app| {
-            offer_mcp_client_setup(app.handle().clone());
             let handle = app.handle().clone();
-            if let Err(e) = spawn_backend(handle.clone(), app.state::<BackendProcess>().inner()) {
-                eprintln!("Backend error: {e}");
-                let _ = handle.emit("backend-status", format!("error: {e}"));
-            }
-            // Navigate to backend as soon as window exists — retry up to 10s
-            let handle_nav = app.handle().clone();
-            std::thread::spawn(move || {
-                for _ in 0..20 {
-                    if let Some(window) = handle_nav.get_webview_window("main") {
-                        let _ = window.navigate(
-                            tauri::Url::parse("http://127.0.0.1:10720/app/").unwrap(),
-                        );
-                        return;
-                    }
-                    std::thread::sleep(std::time::Duration::from_millis(500));
-                }
-            });
-            let handle2 = app.handle().clone();
-            std::thread::spawn(move || {
-                for _ in 0..90 {
-                    if std::net::TcpStream::connect_timeout(
-                        &"127.0.0.1:10720".parse().unwrap(),
-                        Duration::from_millis(500),
-                    )
-                    .is_ok()
-                    {
-                        let _ = handle2.emit("backend-status", "ready");
-                        if let Some(window) = handle2.get_webview_window("main") {
-                            let _ = window.navigate(
-                                tauri::Url::parse("http://127.0.0.1:10720/app/").unwrap(),
-                            );
-                        }
-                        return;
-                    }
-                    std::thread::sleep(Duration::from_secs(1));
-                }
-                let _ = handle2.emit("backend-status", "error: backend timeout");
-            });
+            std::thread::spawn(move || start(handle));
             #[cfg(debug_assertions)]
             if let Some(window) = app.get_webview_window("main") {
                 window.open_devtools();
@@ -74,10 +53,7 @@ fn main() {
         .expect("error building tauri application")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit | tauri::RunEvent::ExitRequested { .. }) {
-                if let Some(ref mut child) = app.state::<BackendProcess>().0.lock().unwrap().take() {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                }
+                stop_managed_child(&app.state::<BackendProcess>());
             }
         });
 }
