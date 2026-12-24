@@ -2,6 +2,7 @@
 
 import { listPublishers } from '@/common/api';
 import { TaxonomyList, ViewToggle, parseTaxonomyView } from '@/components/taxonomy/taxonomy-view';
+import Form from 'next/form';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -91,7 +92,7 @@ function PublishersPageInner() {
         />
       </div>
       <div className="flex flex-wrap items-center gap-2 mb-6">
-        <form className="flex-1 min-w-52" action="/publishers" method="get">
+        <Form className="flex-1 min-w-52" action="/publishers">
           {view !== 'card' && <input type="hidden" name="view" value={view} />}
           {sortBy !== 'name' && <input type="hidden" name="sort_by" value={sortBy} />}
           {sortOrder !== 'asc' && <input type="hidden" name="sort_order" value={sortOrder} />}
@@ -102,8 +103,8 @@ function PublishersPageInner() {
             placeholder="Search publishers..."
             className="w-full max-w-md px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber"
           />
-        </form>
-        <form action="/publishers" method="get" className="flex items-center gap-2">
+        </Form>
+        <Form action="/publishers" className="flex items-center gap-2">
           {query && <input type="hidden" name="query" value={query} />}
           {view !== 'card' && <input type="hidden" name="view" value={view} />}
           <select name="sort_by" defaultValue={sortBy} className={inputCls} title="Sort by">
@@ -120,7 +121,7 @@ function PublishersPageInner() {
           >
             Sort
           </button>
-        </form>
+        </Form>
       </div>
       {view === 'list' ? (
         <TaxonomyList

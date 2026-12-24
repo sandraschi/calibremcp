@@ -6,7 +6,7 @@ import {
   getSeriesAnalysis,
 } from '@/common/api';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 function StatusBadge({ owned }: { owned: boolean }) {
   return (
@@ -48,13 +48,24 @@ export default function SeriesAnalysisPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleAnalyse() {
-    if (!seriesName.trim()) return;
+  // Links from the completion report carry the series name
+  useEffect(() => {
+    const name = new URLSearchParams(window.location.search).get('series');
+    if (name) {
+      setSeriesName(name);
+      analyse(name);
+    }
+  }, []);
+
+  const handleAnalyse = () => analyse(seriesName);
+
+  async function analyse(name: string) {
+    if (!name.trim()) return;
     setLoading(true);
     setError(null);
     setResult(null);
     try {
-      const res = await getSeriesAnalysis(seriesName.trim());
+      const res = await getSeriesAnalysis(name.trim());
       if (res.error) setError(res.error);
       else setResult(res);
     } catch (e) {
@@ -105,8 +116,8 @@ export default function SeriesAnalysisPage() {
           </button>
         </div>
         <p className="text-xs text-slate-500">
-          Series name must match how it appears in Calibre (partial match may work depending on
-          backend).
+          A part of the name is enough. Missing volumes are the gaps between the first and last
+          number you own.
         </p>
       </div>
 

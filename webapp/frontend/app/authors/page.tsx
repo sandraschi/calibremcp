@@ -2,6 +2,7 @@
 
 import { getAuthorsStats, listAuthors, listAuthorsByLetter } from '@/common/api';
 import { TaxonomyList, ViewToggle, parseTaxonomyView } from '@/components/taxonomy/taxonomy-view';
+import Form from 'next/form';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -158,7 +159,7 @@ function AuthorsPageInner() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-6">
-        <form className="flex-1 min-w-52" action="/authors" method="get">
+        <Form className="flex-1 min-w-52" action="/authors">
           {letter && <input type="hidden" name="letter" value={letter} />}
           {view !== 'card' && <input type="hidden" name="view" value={view} />}
           {sortBy !== 'name' && <input type="hidden" name="sort_by" value={sortBy} />}
@@ -170,9 +171,9 @@ function AuthorsPageInner() {
             placeholder="Search authors..."
             className="w-full max-w-md px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber"
           />
-        </form>
+        </Form>
         {!letter && (
-          <form action="/authors" method="get" className="flex items-center gap-2">
+          <Form action="/authors" className="flex items-center gap-2">
             {query && <input type="hidden" name="query" value={query} />}
             {view !== 'card' && <input type="hidden" name="view" value={view} />}
             <select name="sort_by" defaultValue={sortBy} className={inputCls} title="Sort by">
@@ -189,7 +190,7 @@ function AuthorsPageInner() {
             >
               Sort
             </button>
-          </form>
+          </Form>
         )}
       </div>
 
