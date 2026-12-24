@@ -14,6 +14,8 @@
 
 That's it. The app starts its own backend on port **11328**, so it can run next to a source checkout (10720/10721). Logs: `%LOCALAPPDATA%\ai.fleet.calibre-mcp\logs`.
 
+**In AI apps**, the installed server needs about 40 seconds before it answers for the first time. If the app reports a timeout, for example while the PC is busy, restart the app.
+
 **Requirements:** Windows 10/11 and an existing Calibre library on disk. [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) if prompted.
 
 ---
@@ -36,7 +38,7 @@ Python **3.12+** for source installs.
 ## Option B — MCPB drag and drop
 
 1. Go to [Releases](https://github.com/sandraschi/calibremcp/releases/latest)
-2. Download `calibre-mcp*.mcpb` (or build with `just mcpb-pack`)
+2. Download `calibremcp.mcpb` (or build with `just mcpb-pack`)
 3. Claude Desktop → Settings → MCP Servers → Install from file
 
 MCP tools only — no desktop UI.
@@ -87,7 +89,7 @@ Other recipes: `just test`, `just lint`, `just mcpb-pack`. List all: `just --lis
 ## Verify installation
 
 1. Desktop app running: the header shows **System Online**
-2. `GET http://127.0.0.1:11328/health` → OK (source checkout: port 10720)
+2. `GET http://127.0.0.1:11328/api/health` → OK (source checkout: port 10720)
 3. MCP prompt: *Search my Calibre library for recent science fiction.*
 
 ---

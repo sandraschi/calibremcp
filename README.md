@@ -18,30 +18,12 @@
 
 ## Quick Start
 
-Download **`Calibre MCP_*_x64-setup.exe`** from [Releases](https://github.com/sandraschi/calibremcp/releases/latest) → double-click → launch **Calibre MCP**. [Install guide](INSTALL.md).
+Download **`calibre-mcp-<version>-setup.exe`** from [Releases](https://github.com/sandraschi/calibremcp/releases/latest), double-click it, and launch **Calibre MCP**. [Install guide](INSTALL.md).
 
-Claude Desktop one-liner (MCPB bundle): download `calibre-mcp.mcpb` from [Releases](https://github.com/sandraschi/calibremcp/releases/latest/download/install.ps1) and install via Settings → MCP Servers → Install from file.
+Claude Desktop only, without the app: download [`calibremcp.mcpb`](https://github.com/sandraschi/calibremcp/releases/latest/download/calibremcp.mcpb) and install it with Settings, MCP Servers, Install from file.
 
-Developers from source:
+From source: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-```powershell
-git clone https://github.com/sandraschi/calibremcp
-cd calibremcp
-just sync
-just start-webapp
-```
-// claude_desktop_config.json
-{
-"mcpServers": {
-"calibre-mcp": {
-"command": "uv",
-"args": ["run", "calibre-mcp"],
-"env": {
-"CALIBRE_LIBRARY_PATH": "L:/Multimedia Files/Written Word/Calibre-Bibliothek"
-}
-}
-}
-}
 Then ask Claude: *"Find unread sci-fi books"*, *"Open a random Banks novel"*, or *"What's my library health?"*
 
 ## What is this?
@@ -125,15 +107,7 @@ Together, Calibre Content Server provides the high-performance reading and distr
 
 ## Installation
 
-```powershell
-# Development install
-git clone https://github.com/sandraschi/calibremcp.git
-cd calibremcp
-uv sync
-
-# Or via MCPB package
-npx mcpb install calibre-mcp
-```
+[INSTALL.md](INSTALL.md) lists all ways: the Windows installer, the Claude Desktop bundle, and from source. Working on the code: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Features
 
