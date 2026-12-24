@@ -77,12 +77,8 @@ async def download_book_helper(book_id: int, format_preference: str = "EPUB") ->
         else:
             print(f"PDF not available, got {result['format']} instead")
     """
-    from pathlib import Path
-
-    from ...config import CalibreConfig
-    from ...db.database import DatabaseService
+    from ...library_paths import active_library_dir
     from ...logging_config import get_logger
-    from ...models.data import Data
     from ...services.book_service import book_service
 
     logger = get_logger("calibremcp.tools.file_operations")
@@ -99,12 +95,9 @@ async def download_book_helper(book_id: int, format_preference: str = "EPUB") ->
         if not book:
             raise ValueError(f"Book {book_id} not found")
 
-        # Get library path
-        config = CalibreConfig()
-        if not config.local_library_path:
-            raise ValueError("No library path configured")
-
-        library_path = Path(config.local_library_path)
+        library_path = active_library_dir()
+        if library_path is None:
+            raise ValueError("No library is open")
         book_path = library_path / book.get("path", "")
 
         # Normalize format preference
@@ -124,20 +117,8 @@ async def download_book_helper(book_id: int, format_preference: str = "EPUB") ->
                 f"Format {format_preference} not available for book {book_id}, using {preferred_format['format']}"
             )
 
-        # Construct file path
-        db = DatabaseService()
-        with db.get_session() as session:
-            data_entry = (
-                session.query(Data)
-                .filter(Data.book_id == book_id, Data.format.ilike(preferred_format["format"]))
-                .first()
-            )
-
-            if not data_entry:
-                # Fallback: try to construct path from book path
-                file_path = book_path / f"{book_id}.{preferred_format['format'].lower()}"
-            else:
-                file_path = book_path / f"{data_entry.id}.{preferred_format['format'].lower()}"
+        # Calibre names the file after the data table's name column
+        file_path = book_path / f"{preferred_format['name']}.{preferred_format['format'].lower()}"
 
         # Verify file exists
         if not file_path.exists():

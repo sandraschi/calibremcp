@@ -152,22 +152,18 @@ async def manage_viewer(
                             related_tools=["query_books"],
                         )
 
-                    # Get library path
-                    from ...config import CalibreConfig
+                    from ...library_paths import active_library_dir
 
-                    config = CalibreConfig()
-                    libraries = config.discover_libraries()
-                    if not libraries:
+                    library_dir = active_library_dir()
+                    if library_dir is None:
                         return format_error_response(
-                            error_msg="No libraries found.",
+                            error_msg="No library is open.",
                             error_code="NO_LIBRARIES",
                             error_type="ValueError",
                             operation=operation,
                             suggestions=["Configure Calibre library paths"],
                             related_tools=["manage_libraries"],
                         )
-                    first_lib_path = next(iter(libraries.values())).path
-
                     # Find format
                     formats = book_obj.data
                     format_obj = None
@@ -202,17 +198,17 @@ async def manage_viewer(
                     import re
 
                     file_name = re.sub(r'[<>:"/\\|?*]', "_", file_name)
-                    resolved_path: Path = Path(first_lib_path) / book_obj.path / file_name
+                    resolved_path: Path = library_dir / book_obj.path / file_name
 
                     # If file doesn't exist, try without extension
                     if not resolved_path.exists():
-                        file_path_no_ext = Path(first_lib_path) / book_obj.path / format_obj.name
+                        file_path_no_ext = library_dir / book_obj.path / format_obj.name
                         if file_path_no_ext.exists():
                             resolved_path = file_path_no_ext
 
                     if not resolved_path.exists():
                         return format_error_response(
-                            error_msg=f"File not found: {file_path}",
+                            error_msg=f"File not found: {resolved_path}",
                             error_code="FILE_NOT_FOUND",
                             error_type="FileNotFoundError",
                             operation=operation,
@@ -523,18 +519,13 @@ async def manage_viewer(
                     try:
                         from sqlalchemy.orm import joinedload
 
-                        from ...config import CalibreConfig
                         from ...db.database import get_database
                         from ...db.models import Book
+                        from ...library_paths import active_library_dir
 
                         db = get_database()
-                        config = CalibreConfig()
-                        lib_path = str(config.local_library_path) if config.local_library_path else None
-                        if not lib_path:
-                            libraries = config.discover_libraries()
-                            if libraries:
-                                first = next(iter(libraries.values()))
-                                lib_path = str(getattr(first, "path", first))
+                        active = active_library_dir()
+                        lib_path = str(active) if active else None
                         if lib_path:
                             with db.session_scope() as session:
                                 book_obj = (

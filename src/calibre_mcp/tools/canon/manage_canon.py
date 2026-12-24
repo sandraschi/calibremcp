@@ -258,9 +258,10 @@ async def _check_title_entries(
     if missing:
         try:
             from ...config import CalibreConfig
+            from ...library_paths import active_library_dir
             from ..contents.manage_contents import search_contents_rows
 
-            lib = str(CalibreConfig.load_config().local_library_path or "")
+            lib = str(active_library_dir() or CalibreConfig.load_config().local_library_path or "")
             still_missing: list[dict[str, Any]] = []
             for e in missing:
                 hits = search_contents_rows(e.get("title", ""), lib, limit=3) if lib else []

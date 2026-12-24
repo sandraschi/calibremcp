@@ -24,6 +24,26 @@ def _env_path(name: str) -> Path | None:
     return Path(raw).expanduser() if raw else None
 
 
+def active_library_dir() -> Path | None:
+    """The library that is open right now, or None when no library is open.
+
+    Every read uses the open database. Whatever writes to a library, or builds a
+    file path in one, has to use this too: a fresh CalibreConfig knows nothing about
+    manage_libraries(operation="switch"), so asking it sent writes and permanent
+    deletes to a different library than the one the caller was looking at.
+    """
+    from .db.database import get_database
+
+    try:
+        current = get_database().get_current_path()
+    except RuntimeError:
+        return None
+    if not current:
+        return None
+    folder = Path(current).parent
+    return folder if (folder / "metadata.db").exists() else None
+
+
 def configured_base_dir() -> Path | None:
     """The directory whose direct children are libraries, or None if not configured."""
     base = _env_path("CALIBRE_BASE_PATH")

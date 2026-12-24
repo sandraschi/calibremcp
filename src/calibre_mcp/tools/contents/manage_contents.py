@@ -21,6 +21,7 @@ from typing import Any
 from ...config import CalibreConfig
 from ...db.database import db as database_singleton
 from ...db.user_data import CollectionIndex, get_user_data_db
+from ...library_paths import active_library_dir
 from ...logging_config import get_logger
 from ...server import mcp
 from ...services.book_service import BookService
@@ -39,8 +40,7 @@ def _norm(s: str | None) -> str:
 
 
 def _active_library() -> str:
-    config = CalibreConfig.load_config()
-    lib = str(config.local_library_path or "").strip()
+    lib = str(active_library_dir() or CalibreConfig.load_config().local_library_path or "").strip()
     if not lib:
         raise ValueError("No library configured (CALIBRE_LIBRARY_PATH).")
     return lib

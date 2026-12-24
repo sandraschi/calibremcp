@@ -81,9 +81,18 @@ def _is_lock_error(stderr: str) -> bool:
     return any(m in lowered for m in _LIBRARY_LOCK_MARKERS)
 
 
-def _server_prefix(calibredb: str, server_url: str, username: str | None, password: str | None) -> list[str]:
-    """Global calibredb options for content-server mode (must precede subcommand)."""
-    prefix = [calibredb, "--with-library", server_url]
+def _server_prefix(
+    calibredb: str, server_url: str, username: str | None, password: str | None, lib_path: str | Path
+) -> list[str]:
+    """Global calibredb options for content-server mode (must precede subcommand).
+
+    The library is always named. Without the #library_id part the content server
+    uses its default library, which need not be the one the caller means. Calibre
+    derives the id from the folder name, with spaces as underscores; an unknown id
+    makes calibredb fail instead of writing somewhere else.
+    """
+    library_id = Path(lib_path).name.replace(" ", "_")
+    prefix = [calibredb, "--with-library", f"{server_url}/#{library_id}"]
     if username:
         prefix += ["--username", username]
     if password:
@@ -141,7 +150,7 @@ def run_calibredb_sync(
                 "Library is locked by another Calibre program and no content server is configured. "
                 f"Set CALIBRE_SERVER_URL (plus CALIBRE_USERNAME/CALIBRE_PASSWORD if needed). calibredb said: {stderr or 'Unknown error'}"
             )
-        server_cmd = [*_server_prefix(calibredb, server_url, username, password), *subcmd_args]
+        server_cmd = [*_server_prefix(calibredb, server_url, username, password, lib_path), *subcmd_args]
         logger.info("Library locked by running Calibre; retrying via content server %s", server_url)
         try:
             proc2 = subprocess.run(server_cmd, capture_output=True, timeout=timeout)
@@ -195,7 +204,7 @@ async def run_calibredb(
                 "Library is locked by another Calibre program and no content server is configured. "
                 f"Set CALIBRE_SERVER_URL (plus CALIBRE_USERNAME/CALIBRE_PASSWORD if needed). calibredb said: {stderr or 'Unknown error'}"
             )
-        server_cmd = [*_server_prefix(calibredb, server_url, username, password), *subcmd_args]
+        server_cmd = [*_server_prefix(calibredb, server_url, username, password, lib_path), *subcmd_args]
         logger.info("Library locked by running Calibre; retrying via content server %s", server_url)
         process2 = await asyncio.create_subprocess_exec(
             *server_cmd,

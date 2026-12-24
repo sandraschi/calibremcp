@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from ...config import CalibreConfig
+from ...library_paths import active_library_dir
 from ...logging_config import get_logger
 from ...server import current_library
 from ...services.base_service import NotFoundError
@@ -54,12 +55,17 @@ def _get_library_path(library_path: str | None = None) -> Path:
     """
     config = CalibreConfig.load_config()
 
-    # Priority: 1) explicit library_path, 2) config.local_library_path, 3) discovered libraries
+    # Priority: 1) explicit library_path, 2) the open library, 3) config.local_library_path,
+    # 4) discovered libraries
     if library_path:
         lib_path = Path(library_path)
         if lib_path.exists() and (lib_path / "metadata.db").exists():
             return lib_path
         raise MCPServerError(f"Invalid library path: {library_path} (metadata.db not found)")
+
+    active = active_library_dir()
+    if active is not None:
+        return active
 
     if config.local_library_path and (config.local_library_path / "metadata.db").exists():
         return config.local_library_path
