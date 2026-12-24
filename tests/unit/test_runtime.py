@@ -1,7 +1,9 @@
 """The installed app keeps to its own port and folder, and one version is used everywhere."""
 
 import json
+import os
 import re
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -104,14 +106,18 @@ def test_native_shell_uses_the_installed_port():
     assert f"BACKEND_PORT: u16 = {runtime.INSTALLED_PORT};" in source
 
 
-@pytest.mark.asyncio
-async def test_server_reports_its_own_version_and_the_manifests_list_its_tools():
-    from calibre_mcp.server import mcp
-    from calibre_mcp.tools import register_tools
-
-    register_tools(mcp)
-    assert mcp.version == __version__
-    live = {tool.name for tool in await mcp.list_tools()}
+def test_server_reports_its_own_version_and_the_manifests_list_its_tools():
+    # A server of its own: other tests load beta tools into this process
+    code = (
+        "import asyncio, json; from calibre_mcp.server import mcp; from calibre_mcp.tools import register_tools; "
+        "register_tools(mcp); tools = asyncio.run(mcp.list_tools()); "
+        "print(json.dumps([mcp.version, [t.name for t in tools]]))"
+    )
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+    run = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=120)
+    version, names = json.loads(run.stdout.strip().splitlines()[-1])
+    assert version == __version__
+    live = set(names)
     for rel in ("manifest.json", "mcpb/manifest.json"):
         manifest = json.loads((ROOT / rel).read_text(encoding="utf-8"))
         assert {tool["name"] for tool in manifest["tools"]} == live, rel

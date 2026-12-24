@@ -5,6 +5,8 @@ Provides integration with the GOT-OCR2.0 model for advanced OCR capabilities
 including plain text OCR, formatted text preservation, and HTML rendering.
 """
 
+from __future__ import annotations  # Image is None without the optional packages
+
 import logging
 from dataclasses import dataclass
 from pathlib import Path
