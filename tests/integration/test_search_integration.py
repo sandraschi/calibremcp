@@ -5,6 +5,8 @@ Tests the full search flow from tool call through database query to result forma
 """
 
 import asyncio
+import shutil
+import sqlite3
 
 import pytest
 
@@ -177,10 +179,14 @@ class TestSearchIntegration:
             assert isinstance(book.get("authors", []), list)
 
     @pytest.mark.asyncio
-    async def test_search_empty_library(self, tmp_path):
+    async def test_search_empty_library(self, tmp_path, test_library_path):
         """Test search behavior with empty library."""
-        # Create empty database
-        empty_db = tmp_path / "empty_metadata.db"
+        empty_db = tmp_path / "metadata.db"
+        shutil.copy2(test_library_path / "metadata.db", empty_db)
+        con = sqlite3.connect(empty_db)
+        con.execute("DELETE FROM books")
+        con.commit()
+        con.close()
         init_database(str(empty_db), echo=False)
 
         try:

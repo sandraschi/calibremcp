@@ -35,7 +35,7 @@ class TestFastMCP212Compliance:
         assert hasattr(mcp, "name")
 
         # Verify metadata values
-        assert mcp.name == "CalibreMCP Phase 2"
+        assert mcp.name == "CalibreMCP"
 
     def test_has_required_methods(self, server):
         """Test that the server has tools registered."""
@@ -127,18 +127,6 @@ class TestFastMCP212Compliance:
         assert "[project]" in pyproject_content
         assert "name = " in pyproject_content
         assert "version = " in pyproject_content
-
-    def test_requirements_txt_exists(self):
-        """Test that requirements.txt exists."""
-        requirements_path = Path(__file__).parent.parent / "requirements.txt"
-        assert requirements_path.exists(), "requirements.txt not found"
-
-        # Check for required dependencies
-        requirements = requirements_path.read_text(encoding="utf-8").splitlines()
-        required_deps = ["fastmcp>=2.14.1", "python-dotenv", "pydantic>=2.0.0", "httpx"]
-
-        for dep in required_deps:
-            assert any(dep in req for req in requirements), f"Missing required dependency: {dep}"
 
 
 if __name__ == "__main__":

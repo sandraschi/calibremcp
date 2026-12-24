@@ -5,16 +5,29 @@ Provides fixtures for test database and library setup.
 """
 
 import logging
+import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
+import dotenv
 import pytest
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from calibre_mcp.db.database import close_database, init_database
+# The tests must never find the developer's own Calibre library, whose location is in
+# Calibre's settings, in CALIBRE_* variables and in the repo's .env file. This has to
+# happen before calibre_mcp is imported.
+dotenv.load_dotenv = lambda *_args, **_kwargs: False
+for _name in [name for name in os.environ if name.startswith("CALIBRE")]:
+    del os.environ[_name]
+_home = tempfile.mkdtemp(prefix="calibre-mcp-tests-")
+for _name in ("APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME"):
+    os.environ[_name] = _home
+
+from calibre_mcp.db.database import close_database, init_database  # noqa: E402
 
 # Configure logging for tests
 logging.basicConfig(level=logging.DEBUG, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")

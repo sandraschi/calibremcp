@@ -4,8 +4,6 @@ Tests for the Calibre MCP server implementation.
 Tests verify FastMCP 2.13+ server initialization and tool registration.
 """
 
-from unittest.mock import MagicMock, patch
-
 import pytest
 from fastmcp import FastMCP
 
@@ -18,7 +16,7 @@ def test_server_initialization():
     # Verify server exists and is FastMCP instance
     assert mcp is not None
     assert isinstance(mcp, FastMCP)
-    assert mcp.name == "CalibreMCP Phase 2"
+    assert mcp.name == "CalibreMCP"
 
 
 def test_server_has_tool_decorator():
@@ -28,41 +26,10 @@ def test_server_has_tool_decorator():
 
 
 @pytest.mark.asyncio
-async def test_server_lifespan_initializes_storage():
-    """Test that server lifespan initializes storage properly."""
-    # Create a test MCP instance
-    test_mcp = FastMCP("test")
-
-    # Mock the storage initialization
-    with patch("calibre_mcp.server.CalibreMCPStorage") as mock_storage_class:
-        mock_storage = MagicMock()
-        mock_storage.initialize = MagicMock(return_value=None)
-        mock_storage.get_current_library = MagicMock(return_value=None)
-        mock_storage_class.return_value = mock_storage
-
-        # Run lifespan
-        async with server_lifespan(test_mcp):
-            # Verify storage was initialized
-            mock_storage_class.assert_called_once_with(test_mcp)
-            mock_storage.initialize.assert_called_once()
-
-
-@pytest.mark.asyncio
-async def test_server_lifespan_handles_errors_gracefully():
-    """Test that server lifespan handles errors gracefully."""
-    test_mcp = FastMCP("test")
-
-    # Mock storage to raise an error
-    with patch("calibre_mcp.server.CalibreMCPStorage") as mock_storage_class:
-        mock_storage_class.side_effect = Exception("Storage init failed")
-
-        # Should not crash, but handle error
-        try:
-            async with server_lifespan(test_mcp):
-                pass
-        except Exception:
-            # It's OK if it raises - we just want to verify it doesn't crash hard
-            pass
+async def test_server_lifespan_starts_without_a_library():
+    """The server must come up so that a client can ask what is wrong."""
+    async with server_lifespan(FastMCP("test")):
+        pass
 
 
 def test_tools_are_registered():
@@ -77,45 +44,16 @@ def test_tools_are_registered():
         pytest.fail(f"Tool registration failed: {e}")
 
 
-def test_search_books_tool_exists():
-    """Test that search_books tool is accessible."""
-    # Verify it's a coroutine function
-    import inspect
-
-    from calibre_mcp.tools.book_tools import search_books
-
-    assert inspect.iscoroutinefunction(search_books)
-
-    # Verify it has proper signature
-    sig = inspect.signature(search_books)
-    assert "query" in sig.parameters or "text" in sig.parameters
-
-
-def test_list_libraries_tool_exists():
-    """Test that list_libraries tool is accessible."""
-    # Verify it's a coroutine function
-    import inspect
-
-    from calibre_mcp.tools.library.library_management import list_libraries
-
-    assert inspect.iscoroutinefunction(list_libraries)
+@pytest.mark.asyncio
+async def test_core_tools_are_listed():
+    names = {tool.name for tool in await mcp.list_tools()}
+    assert {"query_books", "manage_books", "manage_libraries", "manage_metadata", "search_fulltext"} <= names
 
 
 @pytest.mark.asyncio
-async def test_library_discovery_returns_dict():
-    """Test that library discovery returns proper structure."""
+async def test_library_discovery_reads_the_base_folder(test_library_path, monkeypatch):
     from calibre_mcp.server import discover_libraries
 
-    # Mock the discovery
-    with patch("calibre_mcp.server.discover_libraries") as mock_discover:
-        mock_discover.return_value = {
-            "main": "/path/to/main",
-            "test": "/path/to/test",
-        }
-
-        result = await discover_libraries()
-
-        # Verify structure
-        assert isinstance(result, dict)
-        assert "main" in result
-        assert "test" in result
+    monkeypatch.setenv("CALIBRE_BASE_PATH", str(test_library_path.parent))
+    libraries = await discover_libraries()
+    assert libraries["test_library"] == str(test_library_path)

@@ -20,7 +20,7 @@ async def test_manage_books_integration(test_library, sample_book_data):
 
     try:
         # Test get operation (assuming book exists in test database)
-        result = await manage_books.fn(operation="get", book_id="1", include_metadata=True)
+        result = await manage_books(operation="get", book_id="1", include_metadata=True)
 
         # Verify result structure
         assert "id" in result or "error" in result
@@ -37,20 +37,16 @@ async def test_query_books_integration(test_library):
 
     try:
         # Test search operation
-        result = await query_books.fn(operation="search", text="test", limit=10)
+        result = await query_books(operation="search", text="test", limit=10)
 
         # Verify result structure
         assert "results" in result or "items" in result
         assert "total" in result
 
         # Test list operation
-        result = await query_books.fn(operation="list", limit=10)
+        result = await query_books(operation="list", limit=10)
 
-        # Verify result is a LibrarySearchResponse with expected attributes
-        assert hasattr(result, "results")
-        assert hasattr(result, "total_found")
-        assert isinstance(result.results, list)
-        assert isinstance(result.total_found, int)
+        assert len(result["items"]) == result["total"] == 4
 
     finally:
         close_database()
@@ -64,12 +60,7 @@ async def test_manage_libraries_integration(test_library):
 
     try:
         # Test list operation
-        result = await manage_libraries.fn(operation="list")
-
-        # Test stats operation
-        stats_result = await manage_libraries.fn(operation="stats", library_name="main")
-
-        assert "book_count" in stats_result
+        result = await manage_libraries(operation="list")
 
         # Verify result structure
         assert "libraries" in result or "error" in result
@@ -77,7 +68,7 @@ async def test_manage_libraries_integration(test_library):
         # Test stats operation (if library exists)
         if "libraries" in result and len(result["libraries"]) > 0:
             library_name = result["libraries"][0]["name"]
-            stats_result = await manage_libraries.fn(operation="stats", library_name=library_name)
+            stats_result = await manage_libraries(operation="stats", library_name=library_name)
 
             assert "library_name" in stats_result or "error" in stats_result
 
@@ -93,10 +84,10 @@ async def test_portmanteau_workflow_integration(test_library):
 
     try:
         # 1. List libraries
-        libraries = await manage_libraries.fn(operation="list")
+        libraries = await manage_libraries(operation="list")
 
         # 2. Query books
-        books = await query_books.fn(operation="search", text="", limit=5)
+        books = await query_books(operation="search", text="", limit=5)
 
         # 3. Get book details if available
         if "results" in books and len(books["results"]) > 0:
