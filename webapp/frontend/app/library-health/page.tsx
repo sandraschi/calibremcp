@@ -55,7 +55,7 @@ export default function LibraryHealthPage() {
             <div>
               <h1 className="text-3xl font-bold text-slate-100">Library Health & Quality</h1>
               <p className="text-sm text-slate-400 mt-0.5">
-                Comprehensive database audit, missing covers, empty records & integrity checks
+                Missing book files, books without files or covers, and a database integrity check
               </p>
             </div>
           </div>
@@ -207,7 +207,7 @@ export default function LibraryHealthPage() {
                 <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
                 <p className="text-sm font-medium text-slate-200">No issues detected!</p>
                 <p className="text-xs">
-                  All books have covers, formats, and valid metadata records.
+                  All books have a cover and their files, and the database check passed.
                 </p>
               </div>
             ) : (

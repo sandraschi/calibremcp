@@ -1286,7 +1286,7 @@ export async function getUnreadPriority(): Promise<UnreadPriorityResult> {
 }
 
 export interface ReadingStatisticsResult {
-  total_books_read: number;
+  total_books_read: number | null;
   average_rating: number;
   favorite_genres: Array<string | { name: string; count: number }>;
   reading_patterns: Record<string, unknown>;

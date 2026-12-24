@@ -137,7 +137,7 @@ class UnreadPriorityResponse(BaseModel):
 
 class ReadingStats(BaseModel):
     model_config = {"from_attributes": True}
-    total_books_read: int
+    total_books_read: int | None  # Calibre does not record this
     average_rating: float
     favorite_genres: list[str]
     reading_patterns: dict[str, Any]

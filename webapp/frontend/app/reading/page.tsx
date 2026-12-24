@@ -93,7 +93,7 @@ export default function ReadingPage() {
             <div>
               <h1 className="text-3xl font-bold text-slate-100">Reading Queue & Analytics</h1>
               <p className="text-sm text-slate-400 mt-0.5">
-                Smart unread book recommendations, reading velocity & library trends
+                What to read next, by rating, and an overview of your library
               </p>
             </div>
           </div>
@@ -134,7 +134,7 @@ export default function ReadingPage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm text-slate-400">
               <Sparkles className="w-4 h-4 text-amber" />
-              <span>Prioritized by ratings, series continuation, and author weight</span>
+              <span>Highest rated first. Calibre does not record which books you have read.</span>
             </div>
             <button
               type="button"
@@ -250,9 +250,7 @@ export default function ReadingPage() {
       {activeTab === 'stats' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-slate-400">
-              Library consumption overview and reading habits
-            </span>
+            <span className="text-sm text-slate-400">Ratings and tags across your library</span>
             <button
               type="button"
               onClick={loadStats}
@@ -289,9 +287,11 @@ export default function ReadingPage() {
                   </div>
                   <div className="mt-3">
                     <span className="text-4xl font-extrabold text-slate-100">
-                      {statsData.total_books_read}
+                      {statsData.total_books_read ?? 'N/A'}
                     </span>
-                    <span className="text-xs text-slate-400 ml-2">read</span>
+                    <span className="text-xs text-slate-400 ml-2">
+                      {statsData.total_books_read == null ? 'not recorded by Calibre' : 'read'}
+                    </span>
                   </div>
                 </div>
 
@@ -310,14 +310,14 @@ export default function ReadingPage() {
 
                 <div className="p-6 rounded-xl bg-slate-800/80 border border-slate-700">
                   <div className="flex items-center justify-between text-slate-400 text-sm">
-                    <span>Top Genres Count</span>
+                    <span>Top Tags</span>
                     <Flame className="w-5 h-5 text-rose-400" />
                   </div>
                   <div className="mt-3">
                     <span className="text-4xl font-extrabold text-slate-100">
                       {statsData.favorite_genres?.length || 0}
                     </span>
-                    <span className="text-xs text-slate-400 ml-2">tracked genres</span>
+                    <span className="text-xs text-slate-400 ml-2">most common tags listed</span>
                   </div>
                 </div>
               </div>
@@ -325,9 +325,7 @@ export default function ReadingPage() {
               {/* Favorite Genres List */}
               {statsData.favorite_genres && statsData.favorite_genres.length > 0 && (
                 <div className="p-6 rounded-xl bg-slate-800/60 border border-slate-700 space-y-4">
-                  <h3 className="text-base font-semibold text-slate-100">
-                    Most Read Categories & Genres
-                  </h3>
+                  <h3 className="text-base font-semibold text-slate-100">Most Common Tags</h3>
                   <div className="flex flex-wrap gap-2">
                     {statsData.favorite_genres.map((genre, i) => {
                       const name = typeof genre === 'string' ? genre : genre.name;

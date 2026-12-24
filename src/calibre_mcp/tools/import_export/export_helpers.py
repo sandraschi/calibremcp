@@ -90,6 +90,13 @@ def _generate_intelligent_filename(
     return f"{filename}.{format_ext}"
 
 
+def _names(value: Any) -> list[str]:
+    """Names from a list of plain strings or of {"name": ...} / {"format": ...} dicts."""
+    if not isinstance(value, list):
+        return [str(value)] if value else []
+    return [str(v.get("name") or v.get("format") or "") if isinstance(v, dict) else str(v) for v in value]
+
+
 def _get_books_for_export(
     book_ids: list[int] | None = None,
     author: str | None = None,
@@ -163,17 +170,17 @@ def _get_library_stats_for_export(
     format_dist: dict[str, int] = defaultdict(int)
 
     for book in books:
-        for a in book.get("authors") or []:
+        for a in _names(book.get("authors")):
             authors_count[a] += 1
         s = book.get("series")
         if s:
             name = s.get("name", str(s)) if isinstance(s, dict) else str(s)
             if name:
                 series_count[name] += 1
-        for t in book.get("tags") or []:
+        for t in _names(book.get("tags")):
             tags_count[t] += 1
-        for fmt in book.get("formats") or []:
-            format_dist[fmt.lower() if isinstance(fmt, str) else str(fmt).lower()] += 1
+        for fmt in _names(book.get("formats")):
+            format_dist[fmt.lower()] += 1
 
     def top_n(d: dict[str, int], n: int = 10) -> list[dict[str, Any]]:
         sorted_items = sorted(d.items(), key=lambda x: (-x[1], x[0]))[:n]
@@ -265,15 +272,8 @@ async def export_csv_helper(
             for field in fields_to_include:
                 value = book.get(field, "")
 
-                if (
-                    field == "authors"
-                    and isinstance(value, list)
-                    or field == "tags"
-                    and isinstance(value, list)
-                    or field == "formats"
-                    and isinstance(value, list)
-                ):
-                    value = ", ".join(value)
+                if field in ("authors", "tags", "formats"):
+                    value = ", ".join(_names(value))
                 elif field == "series" and isinstance(value, dict):
                     value = value.get("name", "") if value else ""
                 elif isinstance(value, (dict, list)):
@@ -415,10 +415,10 @@ def _generate_html_catalog(
     rows = []
     for book in books:
         authors = book.get("authors", [])
-        author_str = ", ".join(authors) if isinstance(authors, list) else str(authors)
-        tags = book.get("tags", [])
-        tag_str = ", ".join(tags[:5]) if isinstance(tags, list) else str(tags)
-        if isinstance(tags, list) and len(tags) > 5:
+        author_str = ", ".join(_names(authors))
+        tags = _names(book.get("tags"))
+        tag_str = ", ".join(tags[:5])
+        if len(tags) > 5:
             tag_str += "..."
         series = book.get("series", {}) or {}
         series_name = series.get("name", "") if isinstance(series, dict) else str(series)
@@ -502,7 +502,7 @@ def _generate_html_gallery(
     for book in books:
         title = _escape_html(book.get("title", "Untitled"))
         authors = book.get("authors", [])
-        author_str = ", ".join(authors) if isinstance(authors, list) else str(authors)
+        author_str = ", ".join(_names(authors))
         cards.append(
             f"""
         <div class="card">
@@ -746,7 +746,7 @@ async def export_pandoc_helper(
 
             authors = book.get("authors", [])
             if authors:
-                author_str = ", ".join(authors) if isinstance(authors, list) else str(authors)
+                author_str = ", ".join(_names(authors))
                 markdown_lines.append(f"**Authors:** {author_str}")
 
             if book.get("series"):
@@ -756,12 +756,12 @@ async def export_pandoc_helper(
                 markdown_lines.append(f"**Series:** {series_name}")
 
             if book.get("rating"):
-                rating_val = int(book["rating"])
+                rating_val = int(book["rating"]) // 2  # Calibre stores half stars
                 markdown_lines.append(f"**Rating:** {'★' * rating_val} ({rating_val}/5 stars)")
 
             tags = book.get("tags", [])
             if tags:
-                tag_str = ", ".join(tags) if isinstance(tags, list) else str(tags)
+                tag_str = ", ".join(_names(tags))
                 markdown_lines.append(f"**Tags:** {tag_str}")
 
             if book.get("publisher"):
@@ -776,7 +776,7 @@ async def export_pandoc_helper(
 
             formats = book.get("formats", [])
             if formats:
-                format_str = ", ".join(formats) if isinstance(formats, list) else str(formats)
+                format_str = ", ".join(_names(formats))
                 markdown_lines.append(f"**Available Formats:** {format_str}")
 
             if book.get("comments"):

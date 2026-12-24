@@ -972,11 +972,14 @@ async def health_check() -> dict[str, Any]:
             from ...server import get_api_client  # lazy (cycle)
 
             client = await get_api_client()
-            await client.test_connection()
-            health_status["checks"]["calibre_connection"] = {
-                "status": "healthy",
-                "message": "Calibre server accessible",
-            }
+            if client:
+                await client.test_connection()
+                message = "Calibre server accessible"
+            else:
+                from ...db.database import get_database
+
+                message = f"Local library open: {get_database().get_current_path()}"
+            health_status["checks"]["calibre_connection"] = {"status": "healthy", "message": message}
         except Exception as e:
             health_status["checks"]["calibre_connection"] = {
                 "status": "unhealthy",

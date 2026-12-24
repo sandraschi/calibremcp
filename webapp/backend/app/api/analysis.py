@@ -3,9 +3,16 @@
 from fastapi import APIRouter
 
 from ..mcp.client import mcp_client
-from ..utils.errors import handle_mcp_error
+from ..utils.errors import MCPError, handle_mcp_error
 
 router = APIRouter()
+
+
+def _checked(result):
+    """A tool reports its errors as a dict with success=False; pass them on as errors."""
+    if isinstance(result, dict) and result.get("success") is False:
+        raise MCPError(result.get("error", "Analysis failed"))
+    return result
 
 
 @router.get("/tag-statistics")
@@ -18,7 +25,7 @@ async def get_tag_statistics():
                 "operation": "tag_statistics",
             },
         )
-        return result
+        return _checked(result)
     except Exception as e:
         raise handle_mcp_error(e)
 
@@ -33,7 +40,7 @@ async def find_duplicate_books():
                 "operation": "duplicates",
             },
         )
-        return result
+        return _checked(result)
     except Exception as e:
         raise handle_mcp_error(e)
 
@@ -48,7 +55,7 @@ async def analyze_series():
                 "operation": "series",
             },
         )
-        return result
+        return _checked(result)
     except Exception as e:
         raise handle_mcp_error(e)
 
@@ -63,7 +70,7 @@ async def check_library_health():
                 "operation": "health",
             },
         )
-        return result
+        return _checked(result)
     except Exception as e:
         raise handle_mcp_error(e)
 
@@ -78,7 +85,7 @@ async def get_unread_priority():
                 "operation": "unread_priority",
             },
         )
-        return result
+        return _checked(result)
     except Exception as e:
         raise handle_mcp_error(e)
 
@@ -93,6 +100,6 @@ async def get_reading_statistics():
                 "operation": "reading_stats",
             },
         )
-        return result
+        return _checked(result)
     except Exception as e:
         raise handle_mcp_error(e)
