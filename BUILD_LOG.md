@@ -4,6 +4,23 @@
 > This is NOT a changelog (functional changes) — it records build-process issues
 > so we can recover faster when a pattern repeats.
 
+## 2026-12-24 v1.11.0
+
+Built in a fresh clone with Python 3.12 (Tauri CLI 2.11.2), installer 186 MB, backend 184 MB.
+
+- **The backend stopped at launch with `StopIteration` in `opentelemetry/context`.** The spec kept
+  `opentelemetry-` metadata, but the folder is named `opentelemetry_api-*`, and the package was not in
+  the `copy_metadata` list. Both corrected (TAURI_PRODUCTION_PITFALLS section 16, row 4). The check in
+  `native/build.ps1` caught it before an installer was made.
+- **The OCR tool was missing on Python 3.12 and 3.13** because `got_ocr.py` used `Image.Image` in
+  annotations while `Image` is None without torch. Python 3.14 does not evaluate annotations, so tests
+  there passed. CI uses 3.12: run the tests with it too.
+- **The packed bundle had old prompts**: `mcpb-pack.ps1` copies `assets/prompts` over
+  `mcpb/assets/prompts`. Edit the files in `assets/prompts`.
+- **Start time**: the installed server needs about 40 seconds before it answers an AI app (13 to unpack,
+  the rest to load the unpacked files), 12 seconds from source. With another build running it took 50
+  to 90 seconds, and Claude Desktop gives up after 60. A folder instead of a single file would avoid it.
+
 ## 2026-08-26 Tauri NSIS — blank UI / "problem with basepath"
 
 **Symptom:** Rebuilt NSIS installer rendered blank/broken app. Root cause traced to `basePath` in `webapp/frontend/next.config.js`.
