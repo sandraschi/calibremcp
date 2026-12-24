@@ -390,7 +390,7 @@ export function LibrariesBrowser({ libraries, currentLibrary, onSwitch }: Librar
           </button>
         </div>
       ) : view === 'card' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-4">
           {pageItems.map((lib) => (
             <article
               key={lib.path}

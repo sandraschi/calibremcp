@@ -1,18 +1,15 @@
 'use client';
 
 import {
-  bulkConvertBooks,
   bulkDeleteBooks,
   bulkExportBooks,
-  bulkFileOperation,
   bulkUpdateBooksMetadata,
-  convertBookFile,
   downloadBookFile,
 } from '@/common/api';
 import { Layers } from 'lucide-react';
 import { useState } from 'react';
 
-type Op = 'meta' | 'export' | 'delete' | 'convert' | 'file-convert' | 'file-download' | 'file-bulk';
+type Op = 'meta' | 'export' | 'delete' | 'file-download';
 
 function parseIds(raw: string): number[] {
   return raw
@@ -33,7 +30,6 @@ export default function BulkPage() {
   const [exportPath, setExportPath] = useState('');
   const [exportFormat, setExportFormat] = useState<'directory' | 'zip'>('directory');
   const [targetFormat, setTargetFormat] = useState('EPUB');
-  const [fileOp, setFileOp] = useState<'convert' | 'validate' | 'cleanup'>('validate');
 
   const idList = parseIds(ids);
 
@@ -42,10 +38,7 @@ export default function BulkPage() {
     setError(null);
     setResult(null);
     try {
-      if (
-        ['meta', 'export', 'delete', 'convert', 'file-convert'].includes(op) &&
-        idList.length === 0
-      ) {
+      if (idList.length === 0) {
         throw new Error('Enter at least one book ID');
       }
       const res = await fn();
@@ -163,45 +156,6 @@ export default function BulkPage() {
         </div>
 
         <div className={cardCls}>
-          <h2 className="font-bold text-slate-100">Convert formats</h2>
-          <select
-            value={targetFormat}
-            onChange={(e) => setTargetFormat(e.target.value)}
-            className={inputCls}
-          >
-            {['EPUB', 'PDF', 'MOBI', 'AZW3', 'TXT'].map((f) => (
-              <option key={f} value={f}>
-                {f}
-              </option>
-            ))}
-          </select>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => run('convert', () => bulkConvertBooks(idList, targetFormat))}
-              className="px-4 py-2 rounded-lg bg-amber text-slate-950 font-bold text-sm hover:bg-amber/90 disabled:opacity-50"
-            >
-              {busy === 'convert' ? '…' : 'Bulk convert'}
-            </button>
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() =>
-                run('file-convert', () =>
-                  convertBookFile(
-                    idList.map((id) => ({ book_id: id, target_format: targetFormat })),
-                  ),
-                )
-              }
-              className="px-4 py-2 rounded-lg bg-slate-700 text-slate-200 text-sm hover:bg-slate-600 disabled:opacity-50"
-            >
-              {busy === 'file-convert' ? '…' : 'Files convert'}
-            </button>
-          </div>
-        </div>
-
-        <div className={cardCls}>
           <h2 className="font-bold text-slate-100">Delete books</h2>
           <p className="text-xs text-slate-500">
             Deletes library entries and their files. No undo.
@@ -220,45 +174,28 @@ export default function BulkPage() {
         </div>
 
         <div className={cardCls}>
-          <h2 className="font-bold text-slate-100">File utilities</h2>
-          <div className="flex gap-2">
-            <select
-              value={fileOp}
-              onChange={(e) => setFileOp(e.target.value as 'convert' | 'validate' | 'cleanup')}
-              className={inputCls}
-            >
-              <option value="validate">validate</option>
-              <option value="cleanup">cleanup</option>
-              <option value="convert">convert</option>
-            </select>
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() =>
-                run('file-bulk', () =>
-                  bulkFileOperation(
-                    fileOp,
-                    fileOp === 'convert'
-                      ? {
-                          target_format: targetFormat,
-                          book_ids: idList.length ? idList : undefined,
-                        }
-                      : { book_ids: idList.length ? idList : undefined },
-                  ),
-                )
-              }
-              className="px-4 py-2 rounded-lg bg-slate-700 text-slate-200 text-sm hover:bg-slate-600 disabled:opacity-50"
-            >
-              {busy === 'file-bulk' ? '…' : 'Run'}
-            </button>
-          </div>
+          <h2 className="font-bold text-slate-100">Find a book file</h2>
+          <p className="text-xs text-slate-500">
+            Shows where the file of the first ID is stored. To convert formats, use Calibre itself.
+          </p>
+          <select
+            value={targetFormat}
+            onChange={(e) => setTargetFormat(e.target.value)}
+            className={inputCls}
+          >
+            {['EPUB', 'PDF', 'MOBI', 'AZW3', 'TXT'].map((f) => (
+              <option key={f} value={f}>
+                {f}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             disabled={busy !== null}
             onClick={() => run('file-download', () => downloadBookFile(idList[0], targetFormat))}
             className="px-4 py-2 rounded-lg bg-slate-700 text-slate-200 text-sm hover:bg-slate-600 disabled:opacity-50"
           >
-            {busy === 'file-download' ? '…' : 'Download first ID as file'}
+            {busy === 'file-download' ? '…' : 'Show file path'}
           </button>
         </div>
       </div>

@@ -9,10 +9,10 @@ import {
   getUnusedTags,
   listTags,
   mergeTags,
-  organizeTags,
   renameTag,
 } from '@/common/api';
 import { TaxonomyList, ViewToggle, parseTaxonomyView } from '@/components/taxonomy/taxonomy-view';
+import Form from 'next/form';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
@@ -153,7 +153,7 @@ function TagsPageInner() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        <form className="flex-1 min-w-52" action="/tags" method="get">
+        <Form className="flex-1 min-w-52" action="/tags">
           {sortBy !== 'name' && <input type="hidden" name="sort_by" value={sortBy} />}
           {sortOrder !== 'asc' && <input type="hidden" name="sort_order" value={sortOrder} />}
           {unusedOnly && <input type="hidden" name="unused_only" value="1" />}
@@ -165,8 +165,8 @@ function TagsPageInner() {
             placeholder="Search tags..."
             className="w-full max-w-md px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber"
           />
-        </form>
-        <form action="/tags" method="get" className="flex items-center gap-2">
+        </Form>
+        <Form action="/tags" className="flex items-center gap-2">
           {search && <input type="hidden" name="search" value={search} />}
           {unusedOnly && <input type="hidden" name="unused_only" value="1" />}
           {view !== 'card' && <input type="hidden" name="view" value={view} />}
@@ -181,7 +181,7 @@ function TagsPageInner() {
           <button type="submit" className={btnCls}>
             Sort
           </button>
-        </form>
+        </Form>
         <Link
           href={
             unusedOnly
@@ -372,14 +372,6 @@ function TagsPageInner() {
                 className="px-3 py-1.5 text-sm rounded-md bg-red-900/60 text-red-200 hover:bg-red-900 disabled:opacity-50"
               >
                 Delete all unused
-              </button>
-              <button
-                type="button"
-                disabled={toolBusy !== null}
-                onClick={() => runTool('Organize tags (AI suggestions)', organizeTags)}
-                className={btnCls}
-              >
-                AI organize
               </button>
             </div>
           </div>

@@ -21,7 +21,8 @@ export async function setAnnasMirrors(mirrors: string | string[]): Promise<void>
 /** Backend base URL.
  * - `NEXT_PUBLIC_API_BASE` wins when set (LAN / Tailscale / reverse-proxy setups).
  * - Dev defaults to '' (same-origin; Next.js rewrites /api to the backend — LAN-safe).
- * - Non-dev (incl. Tauri, which has no rewrite server) defaults to loopback backend.
+ * - The desktop build sets it to '' (next.config.js): the backend serves the pages itself.
+ * - Other production builds default to the loopback backend.
  */
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE ??
@@ -1203,7 +1204,12 @@ export async function fetchFleetStatus(): Promise<FleetStatus> {
 // ── Content Server Reader Integration ────────────────────────────────────────
 
 export function getContentServerUrl(): string {
-  return process.env.NEXT_PUBLIC_CALIBRE_CONTENT_SERVER_URL || 'http://goliath:8099';
+  if (process.env.NEXT_PUBLIC_CALIBRE_CONTENT_SERVER_URL) {
+    return process.env.NEXT_PUBLIC_CALIBRE_CONTENT_SERVER_URL;
+  }
+  // The computer this page came from, so that it also works from another device.
+  const host = typeof window === 'undefined' ? '127.0.0.1' : window.location.hostname;
+  return `http://${host}:8099`;
 }
 
 export function getBookReaderUrl(bookId: number): string {
@@ -1876,21 +1882,7 @@ export async function bulkUpdateMetadata(
   return postJson(`${getBaseUrl()}/api/metadata/update`, updates, 'Metadata update failed');
 }
 
-export async function organizeTags(): Promise<Record<string, unknown>> {
-  return postJson(`${getBaseUrl()}/api/metadata/organize-tags`, {}, 'Tag organization failed');
-}
-
-export async function fixMetadataIssues(): Promise<Record<string, unknown>> {
-  return postJson(`${getBaseUrl()}/api/metadata/fix-issues`, {}, 'Metadata fix failed');
-}
-
 // ── Files + bulk (previously entirely unsurfaced) ────────────────────────────
-
-export async function convertBookFile(
-  conversionRequests: { book_id: number; target_format: string }[],
-): Promise<Record<string, unknown>> {
-  return postJson(`${getBaseUrl()}/api/files/convert`, conversionRequests, 'File convert failed');
-}
 
 export async function downloadBookFile(
   bookId: number,
@@ -1901,21 +1893,6 @@ export async function downloadBookFile(
   );
   if (!response.ok) throw new Error('Failed to download book file');
   return response.json();
-}
-
-export async function bulkFileOperation(
-  operationType: 'convert' | 'validate' | 'cleanup',
-  options?: { target_format?: string; book_ids?: number[] },
-): Promise<Record<string, unknown>> {
-  return postJson(
-    `${getBaseUrl()}/api/files/bulk`,
-    {
-      operation_type: operationType,
-      target_format: options?.target_format ?? null,
-      book_ids: options?.book_ids ?? null,
-    },
-    'Bulk file operation failed',
-  );
 }
 
 export async function bulkUpdateBooksMetadata(
@@ -1951,38 +1928,6 @@ export async function bulkDeleteBooks(
     { book_ids: bookIds, delete_files: deleteFiles },
     'Bulk delete failed',
   );
-}
-
-export async function bulkConvertBooks(
-  bookIds: number[],
-  targetFormat: string,
-  outputPath?: string,
-): Promise<Record<string, unknown>> {
-  return postJson(
-    `${getBaseUrl()}/api/bulk/convert`,
-    { book_ids: bookIds, target_format: targetFormat, output_path: outputPath ?? null },
-    'Bulk convert failed',
-  );
-}
-
-// ── Specialized curation (previously entirely unsurfaced) ────────────────────
-
-export async function getJapaneseOrganizer(): Promise<Record<string, unknown>> {
-  const response = await fetch(`${getBaseUrl()}/api/specialized/japanese-organizer`);
-  if (!response.ok) throw new Error('Japanese organizer failed');
-  return response.json();
-}
-
-export async function getItCurator(): Promise<Record<string, unknown>> {
-  const response = await fetch(`${getBaseUrl()}/api/specialized/it-curator`);
-  if (!response.ok) throw new Error('IT curation failed');
-  return response.json();
-}
-
-export async function getReadingRecommendations(): Promise<Record<string, unknown>> {
-  const response = await fetch(`${getBaseUrl()}/api/specialized/reading-recommendations`);
-  if (!response.ok) throw new Error('Reading recommendations failed');
-  return response.json();
 }
 
 // ── RAG extras (previously unsurfaced) ───────────────────────────────────────
@@ -2091,7 +2036,7 @@ export async function getHealthCheck(): Promise<Record<string, unknown>> {
   return response.json();
 }
 
-export async function getContentServerStatus(): Promise<Record<string, unknown>> {
+export async function getContentServerStatus(): Promise<{ online?: boolean; url?: string }> {
   const response = await fetch(`${getBaseUrl()}/api/system/content-server`);
   if (!response.ok) throw new Error('Content server check failed');
   return response.json();

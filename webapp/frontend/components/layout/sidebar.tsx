@@ -1,6 +1,7 @@
 'use client';
 
 import { listLibraries, switchLibrary } from '@/common/api';
+import { IS_DESKTOP } from '@/common/runtime';
 import {
   Activity,
   Award,
@@ -15,7 +16,6 @@ import {
   CopyCheck,
   Download,
   FileText,
-  FlaskConical,
   GitBranch,
   HelpCircle,
   Layers,
@@ -74,7 +74,6 @@ const NAV_GROUPS: NavGroup[] = [
       { href: '/search', label: 'Search', icon: Search },
       { href: '/rag', label: 'Semantic Search', icon: Sparkles },
       { href: '/collections', label: 'Collections', icon: BookmarkCheck },
-      { href: '/curated', label: 'Curated', icon: FlaskConical },
       { href: '/canon', label: 'Canon Coverage', icon: Award },
       { href: '/reading', label: 'Reading & Priorities', icon: TrendingUp },
       { href: '/import', label: 'Import', icon: Upload },
@@ -157,7 +156,9 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(EXPANDED_KEY);
-      setExpanded(raw ? (JSON.parse(raw) as Record<string, boolean>) : {});
+      // The installed app starts with every group open
+      const initial = IS_DESKTOP ? Object.fromEntries(NAV_GROUPS.map((g) => [g.id, true])) : {};
+      setExpanded(raw ? (JSON.parse(raw) as Record<string, boolean>) : initial);
     } catch {
       /* ignore */
     }

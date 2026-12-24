@@ -1,6 +1,7 @@
 'use client';
 
 import { getBaseUrl, listSkills } from '@/common/api';
+import { BACKEND_HINT } from '@/common/runtime';
 import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 
@@ -16,11 +17,8 @@ interface Capabilities {
 }
 
 interface Diagnostics {
-  tools?: { total?: number; categories?: string[] };
-  tool_count?: number;
+  data?: { tools?: { total?: number; categories?: string[] } };
 }
-
-const BACKEND_HINT = 'From repo root run webapp\\start.ps1 (backend 10720, frontend 10721).';
 
 function ToolsPageInner() {
   const [caps, setCaps] = useState<Capabilities | null>(null);
@@ -102,7 +100,7 @@ function ToolsPageInner() {
   }
 
   const endpoints = caps.data.endpoints ?? [];
-  const toolTotal = diag?.tools?.total ?? diag?.tool_count ?? 0;
+  const toolTotal = diag?.data?.tools?.total ?? 0;
 
   return (
     <div className="container mx-auto p-6" data-testid="tools-page">

@@ -472,7 +472,10 @@ export function BookModal({ book, onClose }: BookModalProps) {
                       <div className="flex justify-between border-b border-slate-700/50 pb-1">
                         <dt className="text-slate-400">Published</dt>
                         <dd className="text-slate-200">
-                          {String(displayBook.pubdate).slice(0, 10)}
+                          {/* Calibre stores a missing date as the year 101 */}
+                          {String(displayBook.pubdate).startsWith('0101-')
+                            ? 'Unknown'
+                            : String(displayBook.pubdate).slice(0, 10)}
                         </dd>
                       </div>
                     )}

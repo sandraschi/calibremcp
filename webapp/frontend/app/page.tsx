@@ -1,6 +1,6 @@
 'use client';
 
-import { getContentServerUrl, getLibraryStats } from '@/common/api';
+import { getContentServerStatus, getContentServerUrl, getLibraryStats } from '@/common/api';
 import {
   Activity,
   BookMarked,
@@ -29,6 +29,13 @@ function HomePageInner() {
     library_name: string;
   } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [serverOnline, setServerOnline] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    getContentServerStatus()
+      .then((s) => setServerOnline(s.online === true))
+      .catch(() => setServerOnline(false));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -115,13 +122,27 @@ function HomePageInner() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-bold text-slate-100">Calibre Content Server</span>
-                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-800/70">
-                  ONLINE
-                </span>
+                {serverOnline !== null && (
+                  <span
+                    className={`px-2 py-0.5 text-[10px] font-bold rounded-full border ${
+                      serverOnline
+                        ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800/70'
+                        : 'bg-slate-900 text-slate-300 border-slate-600'
+                    }`}
+                  >
+                    {serverOnline ? 'ONLINE' : 'NOT RUNNING'}
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Modern web reader with offline reading, bookmarks & OPDS active at{' '}
-                <code className="text-[11px] text-amber">{getContentServerUrl()}</code>
+                {serverOnline === false ? (
+                  'For the web reader, start it in Calibre: Connect/share, Start Content server (port 8099).'
+                ) : (
+                  <>
+                    Modern web reader with offline reading, bookmarks & OPDS at{' '}
+                    <code className="text-[11px] text-amber">{getContentServerUrl()}</code>
+                  </>
+                )}
               </p>
             </div>
           </div>
