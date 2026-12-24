@@ -258,7 +258,7 @@ test_*.py
 # Scripts that should be in scripts/ directory
 extract_tools.py
 minimal_test.py
-run_server.py
+mcpb/run_server.py
 !scripts/extract_tools.py
 !scripts/minimal_test.py
 !scripts/run_server.py

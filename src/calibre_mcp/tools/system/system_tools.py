@@ -22,6 +22,7 @@ from typing import Any
 
 import psutil
 
+from ..._version import __version__
 from ...config import CalibreConfig
 from ...db.database import DatabaseService
 from ...logging_config import get_logger, log_error, log_operation
@@ -353,7 +354,7 @@ async def status(level: StatusLevel = StatusLevel.BASIC, focus: str | None = Non
         system_info = {
             "platform": platform.system(),
             "python_version": sys.version,
-            "calibremcp_version": "1.10.0",
+            "calibremcp_version": __version__,
             "timestamp": datetime.now().isoformat(),
         }
 
@@ -963,7 +964,7 @@ async def health_check() -> dict[str, Any]:
         health_status = {
             "status": "healthy",
             "timestamp": datetime.now().isoformat(),
-            "version": "1.0.0",
+            "version": __version__,
             "checks": {},
         }
 
@@ -1067,7 +1068,7 @@ async def version() -> str:
     """
     Get the current version of the CalibreMCP server.
     """
-    return "12.1.0-SOTA"
+    return __version__
 
 
 # Deprecated: use manage_system - kept as helper only, not registered

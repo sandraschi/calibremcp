@@ -7,6 +7,7 @@ Consolidates all system-related operations into a single unified interface.
 from typing import Any
 
 from ...logging_config import get_logger
+from ...runtime import DEV_PORT, backend_port
 from ...server import mcp
 from ..shared.error_handling import format_error_response, handle_tool_error
 
@@ -14,8 +15,6 @@ from ..shared.error_handling import format_error_response, handle_tool_error
 from . import system_tools
 
 logger = get_logger("calibremcp.tools.system")
-
-BACKEND_PORT = 10720  # fleet-registered port
 
 
 @mcp.tool(
@@ -43,13 +42,15 @@ async def show_api_docs() -> dict[str, Any]:
     ## Examples
     `show_api_docs()`
     """
-    base = f"http://localhost:{BACKEND_PORT}"
+    port = backend_port()
+    base = f"http://localhost:{port}"
     return {
         "swagger_ui": f"{base}/docs",
         "redoc": f"{base}/redoc",
         "openapi_json": f"{base}/openapi.json",
-        "backend_port": BACKEND_PORT,
-        "webapp_url": "http://localhost:10721/api-docs",
+        "backend_port": port,
+        # A source checkout has a separate web server; otherwise the backend serves the pages.
+        "webapp_url": "http://localhost:10721/api-docs" if port == DEV_PORT else f"{base}/app/api-docs/",
         "note": (
             "Open swagger_ui in a browser to explore and interactively test all "
             "calibre-mcp REST endpoints. The webapp /api-docs page embeds it with "

@@ -20,6 +20,7 @@ from fastmcp import Client, FastMCP
 from fastmcp.server.providers.proxy import FastMCPProxy
 from pydantic import BaseModel
 
+from calibre_mcp._version import __version__
 from calibre_mcp.calibre_api import CalibreAPIClient
 from calibre_mcp.fleet_tool_metrics import register_mcp_tool_metrics
 from calibre_mcp.logging_config import get_logger
@@ -235,6 +236,7 @@ async def server_lifespan(mcp_instance: FastMCP):
 logger.info("Creating FastMCP instance...")
 mcp = FastMCP(
     "CalibreMCP",
+    version=__version__,
     instructions="""You are CalibreMCP (FastMCP 3.1): Calibre e-book libraries over MCP.
 
 PLATFORM (2026):
@@ -323,7 +325,7 @@ except Exception as _e:
 
 # ASGI app for uvicorn: uvicorn calibre_mcp.server:app
 
-app = FastAPI(title="CalibreMCP", version="1.0.0")
+app = FastAPI(title="CalibreMCP", version=__version__)
 _tauri = os.environ.get("CALIBRE_TAURI", "").lower() in ("1", "true", "yes")
 app.add_middleware(
     CORSMiddleware,
@@ -376,7 +378,7 @@ async def health():
     return {
         "status": "ok",
         "server": "calibre-mcp",
-        "version": "1.10.0",
+        "version": __version__,
         "uptime_seconds": int(_time_module.time() - _start_time),
         "tool_count": _count_tools(),
         "providers": {"calibre": _get_calibre_status()},
@@ -401,7 +403,7 @@ async def diagnostics():
     return {
         "status": "ok",
         "server": "calibre-mcp",
-        "version": "1.10.0",
+        "version": __version__,
         "uptime_seconds": int(_time_module.time() - _start_time),
         "tool_count": len(tool_list),
         "tools": tool_list,
@@ -724,7 +726,8 @@ async def main():
             headers={"Accept": "application/json, text/event-stream"},
             timeout=0.5,
         )
-        if _resp.status_code == 200:
+        # Any MCP server can sit on that port; only a CalibreMCP one is ours to forward to.
+        if _resp.status_code == 200 and "CalibreMCP" in _resp.text:
             _log = logging.getLogger("calibremcp.server")
             _log.info("HTTP daemon found at %s -- proxying tool calls", _probe_url)
             # NOTE (2026-10-04, proxy-wedge fix): create_proxy() builds a
@@ -803,7 +806,7 @@ async def main():
                 logger,
                 "server_startup",
                 level="INFO",
-                version="1.0.0",
+                version=__version__,
                 collection_size="1000+ books",
                 fastmcp_version="3.1+",
                 platform=__import__("platform").platform(),
