@@ -27,7 +27,7 @@
     }
   },
   "tools": [
-    { "name": "calibre_ocr", "description": "Convert scanned books and images to text with OCR" },
+    { "name": "calibre_ocr", "description": "Process scanned documents with FineReader or GOT-OCR2.0 (installed separately)" },
     { "name": "canon_coverage", "description": "Compare the library with canon lists (Gutenberg top 100, Nobel laureates, your own list) and show what is missing" },
     { "name": "inspect_contents", "description": "Index and search the works contained in omnibus and collected-works e-books" },
     { "name": "manage_libraries", "description": "List, switch, scan, and inspect Calibre e-book libraries and databases" },

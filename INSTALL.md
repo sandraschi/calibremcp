@@ -7,12 +7,12 @@
 **Download, double-click, done.** No Git, no Python, no `just`, no build step.
 
 1. Go to [Releases](https://github.com/sandraschi/calibremcp/releases/latest)
-2. Download **`Calibre MCP_*_x64-setup.exe`**
+2. Download **`calibre-mcp-<version>-setup.exe`**
 3. Double-click the installer → finish the wizard
 4. Launch **Calibre MCP** from the Start menu
-5. Point it at your Calibre library if prompted (`CALIBRE_LIBRARY_PATH` — see [docs/Configuration.md](docs/Configuration.md))
+5. The app finds the libraries Calibre knows about. For another one, see [docs/Configuration.md](docs/Configuration.md) (settings go in a `.env` file in `%APPDATA%\ai.fleet.calibre-mcp`)
 
-That's it. Backend **10720** starts with the app.
+That's it. The app starts its own backend on port **11328**, so it can run next to a source checkout (10720/10721). Logs: `%LOCALAPPDATA%\ai.fleet.calibre-mcp\logs`.
 
 **Requirements:** Windows 10/11 and an existing Calibre library on disk. [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) if prompted.
 
@@ -86,8 +86,8 @@ Other recipes: `just test`, `just lint`, `just mcpb-pack`. List all: `just --lis
 
 ## Verify installation
 
-1. Desktop app running — health shows backend on **10720**
-2. `GET http://127.0.0.1:10720/health` → OK
+1. Desktop app running: the header shows **System Online**
+2. `GET http://127.0.0.1:11328/health` → OK (source checkout: port 10720)
 3. MCP prompt: *Search my Calibre library for recent science fiction.*
 
 ---
@@ -98,7 +98,7 @@ Other recipes: `just test`, `just lint`, `just mcpb-pack`. List all: `just --lis
 |-------|-----|
 | Desktop app won't start | Install [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) |
 | Library not found | Set `CALIBRE_LIBRARY_PATH` to your `metadata.db` folder |
-| Port 10720/10721 in use | Stop other service on that port |
+| Port 10720/10721 in use (source), 11328 (desktop app) | Stop other service on that port |
 | `just` not found | Use Option A (no just) or Option C without just |
 | Dependencies out of sync | `just sync-dev` or `uv sync --all-extras` |
 | Windows Terminal Error `0x800700e8` (`ERROR_NO_DATA`) | Windows Terminal pseudoconsole pipe closed prematurely. Launch with `.\webapp\start.bat` or run PowerShell directly with `-NoExit`. |

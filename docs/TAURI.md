@@ -19,9 +19,9 @@ native/target/release/bundle/nsis/Calibre MCP_1.8.6_x64-setup.exe
 | Layer | Port | Notes |
 |-------|------|-------|
 | Tauri operator | — | Single install shortcut |
-| Embedded Python backend | **10720** | FastAPI via `uvicorn app.main:app` |
+| Embedded Python backend | **11328** | FastAPI via `uvicorn app.main:app`; a source checkout uses 10720 |
 
-Production UI uses `API_BASE = http://127.0.0.1:10720` (see `webapp/frontend/common/api.ts`).
+The backend serves the pages itself, so the production UI calls the API on its own origin, whatever the port (see `webapp/frontend/next.config.js`).
 
 Book/series detail routes use client-side fetch after static export (`generateStaticParams` placeholder).
 

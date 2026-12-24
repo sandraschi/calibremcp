@@ -27,7 +27,7 @@ This keeps the tool list manageable while maintaining full functionality.
 | `calibre_rag` | Full-text RAG retrieval (DeepIngestor) | `query`, `top_k` |
 | `rag_index_build` / `rag_retrieve` | Build/search chunk-level FTS→LanceDB index | — |
 | `manage_books` | Add, get details, update, delete books | `add`, `get`, `details`, `update`, `delete` |
-| `manage_metadata` | Update metadata, organize tags, show book info | `update`, `organize_tags`, `show` |
+| `manage_metadata` | Update metadata, organize tags, show book info | `update`, `show` |
 | `manage_authors` | List, get books by author, stats | `list` (+`sort_by`/`sort_order`), `get_books`, `stats`, `by_letter` |
 | `manage_series` | List, create, update, delete series | `list` (+`sort_by`/`sort_order`), `create`, `update`, `delete` |
 | `manage_tags` | List, create, merge tags | `list`, `create`, `merge` |

@@ -1,4 +1,38 @@
 
+## [1.11.0] - 2026-12-24
+
+### Added
+- **The desktop app runs beside a source checkout**: its backend has its own port, 11328
+  (10720/10721 stay with the source checkout), its settings are in `%APPDATA%\ai.fleet.calibre-mcp`,
+  its logs in `%LOCALAPPDATA%\ai.fleet.calibre-mcp\logs`.
+- Start page that says what is happening, and shows the reason and the log folder if the backend
+  does not start.
+- Installer page that asks before it registers the server in AI apps. Entries you made yourself
+  are never overwritten or removed.
+- The setting for the library folder in the `.mcpb` bundle is used now.
+
+### Fixed
+- **Books were added to, changed in or deleted from the wrong library** after switching libraries:
+  writes went to the library from the start, not to the open one.
+- `manage_metadata(operation="show")` failed on every call: fixed by Beehtrix (issue 17, pull request 19).
+- Book lists, exports and series stopped at 20 books; full text search and several filters
+  returned wrong or no results (issue 18).
+- Tag statistics, duplicates, series analysis and library health returned zeros. They now read the
+  open library.
+- Comments, exports and the EPUB viewer.
+- Series Analysis, the completion report, combined search and bulk update, delete and export in the
+  web app: every call failed.
+- AI synopsis, critical reception, topic research and book research failed in every AI app.
+- Canon lists did not load on PCs where Windows lacks a root certificate.
+- The search and sort forms, book pages and series pages in the desktop app.
+- The backend stopped answering when the diagnostics page was opened.
+- The overview said the Calibre content server was online without looking.
+
+### Changed
+- What was never written now says so instead of answering with nothing: format conversion, tag
+  organization, automatic metadata fixes and the curated passes. Their buttons are gone.
+- The registry entry, bundle, installer and server all report the same version.
+
 ## [1.10.0] — 2026-10-15
 
 ### Added
