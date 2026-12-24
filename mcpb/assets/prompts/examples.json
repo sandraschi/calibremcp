@@ -34,7 +34,7 @@
   {"tool": "manage_books", "params": {"operation": "add", "file_path": "C:/book.pdf", "convert_to": "EPUB"}, "description": "Add PDF and convert to EPUB"},
   {"tool": "manage_metadata", "params": {"operation": "show", "query": "Gormenghast"}, "description": "Show deep metadata browser"},
   {"tool": "manage_metadata", "params": {"operation": "update", "updates": [{"book_id": 12, "field": "rating", "value": 5}]}, "description": "Bulk metadata update"},
-  {"tool": "manage_metadata", "params": {"operation": "fix_issues"}, "description": "Auto-fix metadata issues"},
+  {"tool": "manage_metadata", "params": {"operation": "show", "query": "Gormenghast"}, "description": "Show a book's metadata"},
   {"tool": "manage_tags", "params": {"operation": "list", "sort_by": "book_count"}, "description": "List tags by usage count"},
   {"tool": "manage_tags", "params": {"operation": "statistics"}, "description": "Get tag usage statistics"},
   {"tool": "manage_tags", "params": {"operation": "create", "name": "cyberpunk"}, "description": "Create new tag"},

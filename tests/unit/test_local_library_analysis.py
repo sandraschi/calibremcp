@@ -95,6 +95,7 @@ async def test_reading_tools_do_not_claim_to_know_what_was_read(test_database):
 
     unread = await library_analysis.unread_priority_list()
     assert [b["rating"] for b in unread.prioritized_books] == [10, 10, 8, 8]
+    assert {"Jane Austen"} <= {name for b in unread.prioritized_books for name in b["authors"]}
     assert "does not record" in unread.priority_reasons["read_status"]
 
 

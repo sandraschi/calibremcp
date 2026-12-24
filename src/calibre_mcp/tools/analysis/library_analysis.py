@@ -387,15 +387,19 @@ async def unread_priority_list() -> UnreadPriorityResponse:
         with get_database().session_scope() as session:
             total = session.query(func.count(Book.id)).scalar() or 0
             rows = (
-                session.query(Book.id, Book.title, Rating.rating)
+                session.query(Book, Rating.rating)
                 .join(Book.ratings)
                 .filter(Rating.rating > 0)
                 .order_by(Rating.rating.desc(), Book.sort)
                 .limit(20)
                 .all()
             )
+            books = [
+                {"id": book.id, "title": book.title, "authors": [a.name for a in book.authors], "rating": rating}
+                for book, rating in rows
+            ]
         return UnreadPriorityResponse(
-            prioritized_books=[{"id": book_id, "title": title, "rating": rating} for book_id, title, rating in rows],
+            prioritized_books=books,
             priority_reasons={
                 "quality": "Highest rated first (Calibre scale, 10 = five stars)",
                 "read_status": "Calibre does not record which books have been read",

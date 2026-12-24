@@ -323,29 +323,16 @@ def _select_sources(tags: list[str]) -> set[str]:
 # ── Sampling helper ───────────────────────────────────────────────────────────
 
 
-async def _sample(ctx: Context, prompt: str, system: str, max_tokens: int = 3000) -> str:
-    """Call ctx.sample() with FastMCP 3.2 API, return text."""
-    from mcp.types import (
-        CreateMessageRequest,
-        CreateMessageRequestParams,
-        TextContent,
-        UserMessage,
-    )
+NEEDS_AI_APP = (
+    "This needs an AI app that lets tools use its model (MCP sampling). "
+    "It cannot run from the web pages or over plain HTTP."
+)
 
-    req = CreateMessageRequest(
-        params=CreateMessageRequestParams(
-            messages=[UserMessage(role="user", content=TextContent(type="text", text=prompt))],
-            maxTokens=max_tokens,
-            systemPrompt=system,
-        )
-    )
-    resp = await ctx.session.create_message(req)
-    if resp and resp.content:
-        if hasattr(resp.content, "text"):
-            return resp.content.text
-        if isinstance(resp.content, list) and resp.content:
-            return getattr(resp.content[0], "text", "")
-    return ""
+
+async def _sample(ctx: Context, prompt: str, system: str, max_tokens: int = 3000) -> str:
+    """Ask the model of the connected AI app and return its text."""
+    result = await ctx.sample(prompt, system_prompt=system, max_tokens=max_tokens)
+    return result.text or ""
 
 
 # ── Main tool ─────────────────────────────────────────────────────────────────
@@ -378,14 +365,8 @@ async def media_research_book(
         include_spoilers: Whether to include plot spoilers in synopsis sections.
         ctx: FastMCP context (injected).
     """
-    if not ctx or not hasattr(ctx, "session") or not hasattr(ctx.session, "create_message"):
-        return {
-            "success": False,
-            "error": (
-                "media_research_book requires a sampling-capable MCP client "
-                "(Claude Desktop or Cursor). Raw HTTP calls are not supported."
-            ),
-        }
+    if ctx is None:
+        return {"success": False, "error": NEEDS_AI_APP}
 
     # ── 1. Get book metadata from Calibre ────────────────────────────────────
     book = await _get_book_metadata(book_id)
@@ -608,11 +589,8 @@ async def media_synopsis(
     Generates a comprehensive, spoiler-aware synopsis using full-text semantic chunks and LLM sampling.
     """
     try:
-        if not ctx or not hasattr(ctx, "session") or not hasattr(ctx.session, "sample"):
-            return {
-                "success": False,
-                "error": "This tool requires a client that supports MCP sampling (e.g., Claude Desktop, Cursor).",
-            }
+        if ctx is None:
+            return {"success": False, "error": NEEDS_AI_APP}
 
         from calibre_mcp.tools.portmanteau.search import _get_vector_store, calibre_rag
 
@@ -686,8 +664,8 @@ async def media_critical_reception(
     Synthesizes external critical reviews and academic reception via web search and LLM sampling.
     """
     try:
-        if not ctx or not hasattr(ctx, "session") or not hasattr(ctx.session, "sample"):
-            return {"success": False, "error": "Requires sampling-capable MCP client."}
+        if ctx is None:
+            return {"success": False, "error": NEEDS_AI_APP}
 
         query = f'"{title}" "{author}" book review AND (criticism OR reception OR analysis)'
         url = f"https://html.duckduckgo.com/html/?q={quote_plus(query)}"
@@ -738,8 +716,8 @@ async def media_deep_research(
     Conducts multi-book comparative analysis on a thematic topic using full-text RAG and LLM sampling.
     """
     try:
-        if not ctx or not hasattr(ctx, "session") or not hasattr(ctx.session, "sample"):
-            return {"success": False, "error": "Requires sampling-capable MCP client."}
+        if ctx is None:
+            return {"success": False, "error": NEEDS_AI_APP}
 
         from calibre_mcp.tools.portmanteau.search import _get_vector_store, calibre_rag
 

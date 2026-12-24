@@ -24,9 +24,10 @@ from __future__ import annotations
 
 import json
 import re
-import urllib.request
 from pathlib import Path
 from typing import Any
+
+import httpx
 
 from ...logging_config import get_logger
 from ...server import mcp
@@ -71,16 +72,21 @@ def _author_matches(canon_author: str, lib_authors: Any) -> bool:
     return surname in blob
 
 
+def _fetch(url: str) -> httpx.Response:
+    # httpx brings its own certificate list; urllib relies on the Windows one, which can lack a root.
+    resp = httpx.get(
+        url, headers={"User-Agent": "calibre-mcp/canon-coverage"}, timeout=NETWORK_TIMEOUT, follow_redirects=True
+    )
+    resp.raise_for_status()
+    return resp
+
+
 def _fetch_json(url: str) -> Any:
-    req = urllib.request.Request(url, headers={"User-Agent": "calibre-mcp/canon-coverage"})
-    with urllib.request.urlopen(req, timeout=NETWORK_TIMEOUT) as resp:
-        return json.loads(resp.read().decode("utf-8", errors="replace"))
+    return _fetch(url).json()
 
 
 def _fetch_text(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "calibre-mcp/canon-coverage"})
-    with urllib.request.urlopen(req, timeout=NETWORK_TIMEOUT) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+    return _fetch(url).text
 
 
 def _parse_gutenberg_top(html: str, limit: int) -> list[dict[str, Any]]:
