@@ -150,17 +150,24 @@ async def calibre_rag_search(
     top_k: int = Query(10, ge=1, le=50),
     mode: str = Query("auto", description="'metadata', 'content', or 'auto'"),
 ):
-    """Combined RAG search via the calibre_rag portmanteau tool.
-    Selects metadata vs. content search automatically based on query type,
-    or use mode= to force a specific index."""
+    """Search the metadata index, the content index, or both (auto)."""
     try:
-        result = await mcp_client.call_tool(
-            "calibre_rag",
-            {"query": q, "top_k": top_k, "mode": mode},
-        )
+        result: dict = {"query": q}
+        if mode != "content":
+            result["metadata"] = await mcp_client.call_tool("calibre_metadata_search", {"query": q, "top_k": top_k})
+        if mode != "metadata":
+            result["content"] = await mcp_client.call_tool("rag_retrieve", {"query": q, "top_k": top_k})
         return result
     except Exception as e:
         raise handle_mcp_error(e)
+
+
+async def _title_and_author(book_id: int) -> tuple[str, str]:
+    from calibre_mcp.services.book_service import book_service
+
+    book = book_service.get_by_id(book_id)
+    authors = [a.get("name", "") if isinstance(a, dict) else str(a) for a in book.get("authors") or []]
+    return book.get("title") or "", authors[0] if authors else ""
 
 
 # ── Media synopsis ────────────────────────────────────────────────────────────
@@ -177,7 +184,7 @@ async def rag_synopsis(
     try:
         result = await mcp_client.call_tool(
             "media_synopsis",
-            {"book_id": book_id, "spoilers": spoilers},
+            {"book_id": str(book_id), "title": (await _title_and_author(book_id))[0]},
         )
         return result
     except Exception as e:
@@ -192,9 +199,10 @@ async def rag_critical_reception(book_id: int):
     """Synthesize external critical reviews and academic reception for a book
     using web search + library content (media_critical_reception tool)."""
     try:
+        title, author = await _title_and_author(book_id)
         result = await mcp_client.call_tool(
             "media_critical_reception",
-            {"book_id": book_id},
+            {"title": title, "author": author},
         )
         return result
     except Exception as e:
@@ -214,7 +222,7 @@ async def rag_deep_research(
     try:
         result = await mcp_client.call_tool(
             "media_deep_research",
-            {"topic": topic, "limit": limit},
+            {"topic": topic},
         )
         return result
     except Exception as e:

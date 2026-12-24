@@ -46,7 +46,7 @@ async def bulk_export_books(
                 "operation": "export",
                 "book_ids": book_ids,
                 "export_path": export_path,
-                "format": format,
+                "fmt": format,
             },
         )
         return result

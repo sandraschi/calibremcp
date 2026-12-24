@@ -121,7 +121,9 @@ async def get_content_server_status():
 
     import httpx
 
-    target_url = os.environ.get("CALIBRE_CONTENT_SERVER_URL", "http://127.0.0.1:8099").rstrip("/")
+    target_url = (
+        os.environ.get("CALIBRE_CONTENT_SERVER_URL") or os.environ.get("CALIBRE_SERVER_URL") or "http://127.0.0.1:8099"
+    ).rstrip("/")
     try:
         async with httpx.AsyncClient(timeout=1.5) as client:
             resp = await client.get(f"{target_url}/")
