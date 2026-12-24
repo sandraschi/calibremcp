@@ -7,13 +7,12 @@ import {
   listLibraries,
   testLibraryConnection,
 } from '@/common/api';
+import { BACKEND_HINT } from '@/common/runtime';
 import { LibrariesBrowser } from '@/components/libraries/libraries-browser';
 import { LibraryOperations } from '@/components/libraries/library-operations';
 import { LibraryStatsPanel } from '@/components/libraries/library-stats-panel';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { Suspense, useCallback, useEffect, useState } from 'react';
-
-const BACKEND_HINT = 'From repo root run webapp\\start.ps1 (backend 10720, frontend 10721).';
 
 function LibrariesPageInner() {
   const [libraries, setLibraries] = useState<Library[]>([]);

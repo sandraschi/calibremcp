@@ -1,12 +1,12 @@
 'use client';
 
 import { useConnection } from '@/app/store/connection';
+import { API_BASE } from '@/common/api';
 import { useZoom } from '@/hooks/useZoom';
 import { useCallback, useEffect, useState } from 'react';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
 
-const BACKEND_PORT = 10720;
 const BACKOFF = [1, 2, 4, 8, 16, 30];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -17,7 +17,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     let attempt = 0;
     const poll = async () => {
       try {
-        const r = await fetch(`http://127.0.0.1:${BACKEND_PORT}/api/health`, {
+        const r = await fetch(`${API_BASE}/api/health`, {
           signal: AbortSignal.timeout(5000),
         });
         if (r.ok) {

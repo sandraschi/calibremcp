@@ -1,6 +1,7 @@
 'use client';
 
 import { getContentServerStatus, getHealthCheck, listTools } from '@/common/api';
+import { IS_DESKTOP } from '@/common/runtime';
 import { BookOpen, Code2, ExternalLink, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -60,6 +61,8 @@ const SWAGGER_DARK_CSS = `
 
 export default function ApiDocsPage() {
   const [view, setView] = useState<DocsView>('swagger');
+  const [origin, setOrigin] = useState('');
+  useEffect(() => setOrigin(window.location.origin), []);
   const [loading, setLoading] = useState(true);
   const [sysOpen, setSysOpen] = useState(false);
   const [sysData, setSysData] = useState<{ label: string; body: string } | null>(null);
@@ -87,8 +90,8 @@ export default function ApiDocsPage() {
   };
 
   const src = view === 'swagger' ? '/docs' : '/redoc';
-  const directSrc =
-    view === 'swagger' ? 'http://localhost:10720/docs' : 'http://localhost:10720/redoc';
+  const backend = IS_DESKTOP ? origin : 'http://localhost:10720';
+  const directSrc = `${backend}${src}`;
 
   return (
     <div className="flex flex-col h-full bg-zinc-950">
@@ -157,7 +160,7 @@ export default function ApiDocsPage() {
       {/* Endpoint quick-ref strip */}
       <div className="flex items-center gap-2 px-5 py-2 border-b border-zinc-800 shrink-0 overflow-x-auto">
         <span className="text-xs text-zinc-600 shrink-0">Backend:</span>
-        <code className="text-xs text-amber-400 font-mono shrink-0">http://localhost:10720</code>
+        <code className="text-xs text-amber-400 font-mono shrink-0">{backend}</code>
         <span className="text-zinc-700 mx-1">·</span>
         {[
           ['GET', '/api/books', 'blue'],

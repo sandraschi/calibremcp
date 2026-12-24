@@ -11,6 +11,11 @@ The FastMCP HTTP app is mounted at /mcp on port 10720 alongside the REST API.
 
 Start from repo root: \`webapp\\start.ps1\`
 
+The installed desktop app needs none of this: it starts its own backend on port 11328, so it can
+run next to a source checkout. It finds the libraries Calibre knows about by itself. Optional
+settings go in a \`.env\` file in \`%APPDATA%\\ai.fleet.calibre-mcp\`, logs are in
+\`%LOCALAPPDATA%\\ai.fleet.calibre-mcp\\logs\` and on the Logs page.
+
 ## Navigation
 
 - **Overview** — Dashboard with library stats, AI status, and direct Calibre Content Server launch
@@ -146,7 +151,7 @@ Reads never contend: search, browse, RAG, and exports work regardless of what Ca
 |---|---|---|
 | Import fails "library is locked" | No content server configured | Set CALIBRE_SERVER_URL + sharing credentials in .env |
 | Import fails "username/password incorrect" | Sharing credentials changed | Update CALIBRE_USERNAME / CALIBRE_PASSWORD in .env, restart backend |
-| Backend dot red | Port 10720 busy | Re-run \`webapp\\start.ps1\` (clears zombies) |
+| Backend dot red | Port 10720 busy (installed app: 11328) | Re-run \`webapp\\start.ps1\` (clears zombies); installed app: close it and start it again |
 | Empty results everywhere | Wrong library folder | Library must contain \`metadata.db\`; switch via Libraries page |
 | Semantic search empty | Index not built | Build metadata index (seconds) / content index (minutes) on the RAG page |
 | Slow imports | Network drive / huge PDF | Normal for 30 MB+ files; content-server route has a 180 s budget |

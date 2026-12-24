@@ -1,10 +1,10 @@
 'use client';
 
 import { type Book, getBookCoverUrl, getBooks } from '@/common/api';
+import { BACKEND_HINT } from '@/common/runtime';
 import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 
-const BACKEND_HINT = 'From repo root run webapp\\start.ps1 (backend 10720, frontend 10721).';
 const PAGE_SIZE = 20;
 
 function authorNames(book: Book): string {

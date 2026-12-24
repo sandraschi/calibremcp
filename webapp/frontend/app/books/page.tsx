@@ -6,14 +6,13 @@ import {
   getBooks,
   openRandomBook,
 } from '@/common/api';
+import { BACKEND_HINT } from '@/common/runtime';
 import { BookGrid } from '@/components/books/book-grid';
 import { type BooksFilterValue, BooksToolbar } from '@/components/books/books-toolbar';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
-
-const BACKEND_HINT = 'From repo root run webapp\\start.ps1 (backend 10720, frontend 10721).';
 
 function parseFilters(searchParams: URLSearchParams): BooksFilterValue {
   const pick = (key: string): string | undefined => {

@@ -1,11 +1,12 @@
 'use client';
 
 import { type Book, getBook } from '@/common/api';
+import { useDetailId } from '@/common/runtime';
 import { useEffect, useState } from 'react';
 import { BookModalWrapper } from './book-modal-wrapper';
 
 export function BookDetailClient({ id }: { id: string }) {
-  const bookId = Number.parseInt(id, 10);
+  const bookId = Number.parseInt(useDetailId(id), 10);
   const [book, setBook] = useState<Book | null>(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);

@@ -1,11 +1,12 @@
 'use client';
 
 import { type Book, getSeriesBooks } from '@/common/api';
+import { useDetailId } from '@/common/runtime';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 export function SeriesDetailClient({ id }: { id: string }) {
-  const seriesId = Number.parseInt(id, 10);
+  const seriesId = Number.parseInt(useDetailId(id), 10);
   const [data, setData] = useState<{
     items?: Book[];
     series?: { name?: string };
