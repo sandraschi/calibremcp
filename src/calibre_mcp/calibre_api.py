@@ -73,10 +73,15 @@ class CalibreAPIClient:
 
     @retry(
         stop=stop_after_attempt(3),
-        wait=wait_exponential(multiplier=1, min=2, max=10),
-        retry=retry_if_exception_type((httpx.TimeoutException, httpx.ConnectError, httpx.RequestError)),
+        wait=wait_exponential(multiplier=0.5, max=2),
+        retry=retry_if_exception_type(httpx.RequestError),
         reraise=True,
     )
+    async def _get_with_retry(self, url: str, params: dict[str, Any] | None) -> httpx.Response:
+        """GET, repeated up to twice after a timeout or connection error."""
+        client = await self._get_client()
+        return await client.request(method="GET", url=url, params=params, json=None)
+
     async def _make_request(
         self,
         endpoint: str,
@@ -85,11 +90,11 @@ class CalibreAPIClient:
         json_data: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """
-        Make HTTP request to Calibre server with automatic retry logic using tenacity.
+        Make HTTP request to Calibre server.
 
-        This method uses tenacity to automatically retry transient network errors
-        (timeouts, connection errors) with exponential backoff. Authentication and
-        HTTP 4xx/5xx errors are not retried as they indicate permanent failures.
+        GET requests are retried after timeouts and connection errors. Writes are not:
+        a request that timed out may have been carried out. HTTP 4xx/5xx errors are
+        not retried as they indicate permanent failures.
 
         Args:
             endpoint: API endpoint (relative to base URL)
@@ -103,11 +108,14 @@ class CalibreAPIClient:
         Raises:
             CalibreAPIError: On API or network errors after all retries exhausted
         """
-        client = await self._get_client()
         url = f"{self.config.base_url}/{endpoint.lstrip('/')}"
 
         try:
-            response = await client.request(method=method, url=url, params=params, json=json_data)
+            if method == "GET" and json_data is None:
+                response = await self._get_with_retry(url, params)
+            else:
+                client = await self._get_client()
+                response = await client.request(method=method, url=url, params=params, json=json_data)
 
             # Check for HTTP errors (these are NOT retried - they indicate permanent failures)
             if response.status_code == 401:
@@ -150,10 +158,7 @@ class CalibreAPIClient:
                 "4. Wrong port number - default is 8080"
             ) from e
         except httpx.RequestError as e:
-            raise CalibreAPIError(
-                f"Request error for {endpoint}: {str(e)}. "
-                "This is a network-level error that will be retried automatically."
-            ) from e
+            raise CalibreAPIError(f"Request error for {endpoint}: {e}. This is a network-level error.") from e
         except CalibreAPIError:
             raise  # Re-raise API errors immediately (no retry for auth/HTTP errors)
 
@@ -391,11 +396,11 @@ async def quick_library_test(server_url: str = "http://localhost:8080") -> bool:
         True if connection successful, False otherwise
     """
     try:
-        config = CalibreConfig(server_url=server_url)
-        client = CalibreAPIClient(config)
-
-        await client.test_connection()
-        await client.close()
+        client = CalibreAPIClient(CalibreConfig(server_url=server_url))
+        try:
+            await client.test_connection()
+        finally:
+            await client.close()
 
         log_operation(logger, "server_test_success", level="INFO", server_url=server_url, status="accessible")
         return True

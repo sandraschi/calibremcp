@@ -33,8 +33,8 @@ async def test_manage_smart_collections_create(mock_collection_storage):
     }
     result = await manage_smart_collections(operation="create", collection_data=collection_data)
 
-    assert "collection_id" in result
-    assert result["name"] == "Test Collection"
+    assert result["collection"]["id"]
+    assert result["collection"]["name"] == "Test Collection"
 
 
 @pytest.mark.asyncio
@@ -46,12 +46,12 @@ async def test_manage_smart_collections_get(mock_collection_storage):
         "rules": [{"field": "tags", "operator": "contains", "value": "scifi"}],
     }
     create_result = await manage_smart_collections(operation="create", collection_data=collection_data)
-    collection_id = create_result["collection_id"]
+    collection_id = create_result["collection"]["id"]
 
     # Then get it
     result = await manage_smart_collections(operation="get", collection_id=collection_id)
 
-    assert result["name"] == "Test Collection"
+    assert result["collection"]["name"] == "Test Collection"
 
 
 @pytest.mark.asyncio

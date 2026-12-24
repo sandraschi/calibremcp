@@ -48,7 +48,7 @@ class CollectionRule(BaseModel):
 class SmartCollection(BaseModel):
     """Smart collection definition."""
 
-    id: str
+    id: str = ""  # collection_create fills it in
     name: str
     description: str | None = None
     rules: list[dict | CollectionRule]

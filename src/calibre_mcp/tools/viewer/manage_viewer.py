@@ -18,6 +18,8 @@ _NO_WINDOW = 0
 
 logger = get_logger("calibremcp.tools.viewer")
 
+OPERATIONS = ("open", "get_page", "get_metadata", "get_state", "update_state", "close", "open_file", "open_random")
+
 
 @mcp.tool(
     annotations={
@@ -74,6 +76,28 @@ async def manage_viewer(
     """
     try:
         # Handle open_random operation first (doesn't require book_id/file_path)
+        if operation not in OPERATIONS:
+            return format_error_response(
+                error_msg=(
+                    f"Invalid operation: '{operation}'. Must be one of: "
+                    "'open', 'get_page', 'get_metadata', 'get_state', 'update_state', 'close', 'open_file', 'open_random'"
+                ),
+                error_code="INVALID_OPERATION",
+                error_type="ValueError",
+                operation=operation,
+                suggestions=[
+                    "Use operation='open' to open a book in the viewer",
+                    "Use operation='get_page' to get a specific page",
+                    "Use operation='get_metadata' to get book metadata",
+                    "Use operation='get_state' to get current viewer state",
+                    "Use operation='update_state' to save reading progress",
+                    "Use operation='close' to close a viewer session",
+                    "Use operation='open_file' to open book in default application",
+                    "Use operation='open_random' to search and open a random book (requires author/tag/series filter)",
+                ],
+                related_tools=["manage_viewer"],
+            )
+
         if operation == "open_random":
             try:
                 import random
@@ -639,28 +663,6 @@ async def manage_viewer(
                     tool_name="manage_viewer",
                     context="Opening book file with default application",
                 )
-
-        else:
-            return format_error_response(
-                error_msg=(
-                    f"Invalid operation: '{operation}'. Must be one of: "
-                    "'open', 'get_page', 'get_metadata', 'get_state', 'update_state', 'close', 'open_file', 'open_random'"
-                ),
-                error_code="INVALID_OPERATION",
-                error_type="ValueError",
-                operation=operation,
-                suggestions=[
-                    "Use operation='open' to open a book in the viewer",
-                    "Use operation='get_page' to get a specific page",
-                    "Use operation='get_metadata' to get book metadata",
-                    "Use operation='get_state' to get current viewer state",
-                    "Use operation='update_state' to save reading progress",
-                    "Use operation='close' to close a viewer session",
-                    "Use operation='open_file' to open book in default application",
-                    "Use operation='open_random' to search and open a random book (requires author/tag/series filter)",
-                ],
-                related_tools=["manage_viewer"],
-            )
 
     except Exception as e:
         return handle_tool_error(

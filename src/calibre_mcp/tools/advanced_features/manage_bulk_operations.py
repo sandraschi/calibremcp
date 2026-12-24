@@ -138,7 +138,7 @@ async def manage_bulk_operations(
         - Missing required parameters: Provide all required parameters for the operation
     """
     try:
-        if not book_ids:
+        if not book_ids and operation in ("update_metadata", "export", "delete", "convert"):
             return format_error_response(
                 error_msg="book_ids is required for all bulk operations",
                 error_code="MISSING_BOOK_IDS",

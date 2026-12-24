@@ -53,6 +53,10 @@ class DatabaseService:
         if not db_url:
             raise ValueError("Database URL cannot be None or empty")
 
+        # Checked first, so that a failed switch leaves the open library open
+        if "://" not in db_url and not pathlib.Path(db_url).exists():
+            raise FileNotFoundError(f"Library database not found: {db_url}")
+
         # If already initialized and not forcing, check if it's the same path
         if self._engine is not None and not force:
             if self.is_initialized_with(db_url):

@@ -11,6 +11,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import httpx
+
 # Add project root to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
@@ -138,15 +140,15 @@ class TestCalibreAPIClient(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(CalibreAPIError) as context:
             await self.client._make_request("test-endpoint")
 
-        self.assertIn("Calibre server not found", str(context.exception))
+        self.assertIn("Calibre server endpoint not found", str(context.exception))
 
     @patch("httpx.AsyncClient.request")
     async def test_retry_logic(self, mock_request):
         """Test request retry logic"""
         # First two attempts timeout, third succeeds
         timeout_side_effect = [
-            Exception("Timeout"),
-            Exception("Timeout"),
+            httpx.ConnectTimeout("Timeout"),
+            httpx.ConnectError("Refused"),
             MagicMock(status_code=200, json=lambda: {"success": True}),
         ]
         mock_request.side_effect = timeout_side_effect
@@ -155,6 +157,15 @@ class TestCalibreAPIClient(unittest.IsolatedAsyncioTestCase):
         result = await self.client._make_request("test-endpoint")
         self.assertEqual(result, {"success": True})
         self.assertEqual(mock_request.call_count, 3)
+
+    @patch("httpx.AsyncClient.request")
+    async def test_writes_are_not_retried(self, mock_request):
+        """A write that timed out may have been carried out"""
+        mock_request.side_effect = httpx.ReadTimeout("Timeout")
+
+        with self.assertRaises(CalibreAPIError):
+            await self.client._make_request("book/1", method="PUT", json_data={"title": "x"})
+        self.assertEqual(mock_request.call_count, 1)
 
     @patch("httpx.AsyncClient.request")
     async def test_test_connection(self, mock_request):
@@ -279,12 +290,12 @@ class TestErrorHandling(unittest.IsolatedAsyncioTestCase):
     @patch("httpx.AsyncClient.request")
     async def test_connection_error(self, mock_request):
         """Test connection error handling"""
-        mock_request.side_effect = Exception("Connection refused")
+        mock_request.side_effect = httpx.ConnectError("Connection refused")
 
         with self.assertRaises(CalibreAPIError) as context:
             await self.client._make_request("test")
 
-        self.assertIn("Request failed", str(context.exception))
+        self.assertIn("Connection failed", str(context.exception))
 
     @patch("httpx.AsyncClient.request")
     async def test_json_decode_error(self, mock_request):

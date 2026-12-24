@@ -2,9 +2,11 @@
 EPUB viewer module for CalibreMCP.
 """
 
+import posixpath
 import zipfile
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 from bs4 import BeautifulSoup
 
@@ -49,7 +51,8 @@ class EpubViewer:
             raise ValueError("OPF file not found in EPUB")
 
         opf_data = self._zip_file.read(self._opf_path)
-        opf_dir = str(Path(self._opf_path).parent) + "/"
+        # Names inside a zip file use "/" and have no leading "./"
+        opf_dir = posixpath.dirname(self._opf_path)
 
         soup = BeautifulSoup(opf_data, "xml")
 
@@ -58,6 +61,10 @@ class EpubViewer:
         for meta in soup.find_all("meta"):
             if "name" in meta.attrs and "content" in meta.attrs:
                 self._metadata[meta["name"]] = meta["content"]
+        for field, tag in (("title", "title"), ("author", "creator"), ("publisher", "publisher")):
+            found = soup.find(tag)
+            if found:
+                self._metadata[field] = found.get_text(strip=True)
 
         # Parse manifest
         self._manifest = {}
@@ -68,7 +75,7 @@ class EpubViewer:
                     # Make sure the path is relative to the OPF directory
                     href = item["href"]
                     if not href.startswith(("http:", "https:")):
-                        href = opf_dir + href
+                        href = posixpath.normpath(posixpath.join(opf_dir, unquote(href)))
                     self._manifest[item["id"]] = href
 
         # Parse spine

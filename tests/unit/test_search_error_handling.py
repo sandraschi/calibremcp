@@ -4,7 +4,6 @@ Tests for error handling in search functionality.
 Verifies that errors are handled gracefully and logged appropriately.
 """
 
-import logging
 from unittest.mock import patch
 
 import pytest
@@ -57,7 +56,7 @@ class TestSearchErrorHandling:
         close_database()
 
         # Mock database initialization to fail
-        with patch("calibre_mcp.tools.book_tools.get_database") as mock_get_db:
+        with patch("calibre_mcp.db.database.get_database") as mock_get_db:
             mock_get_db.side_effect = RuntimeError("Database not initialized")
 
             with pytest.raises((ValueError, RuntimeError)):
@@ -99,24 +98,18 @@ class TestSearchErrorHandling:
 
         assert "sort_by must be one of" in str(exc_info.value)
 
-    @pytest.mark.asyncio
-    async def test_fts_error_fallback(self, test_database, caplog):
-        """Test that FTS errors fall back to LIKE search."""
+    def test_fts_error_fallback(self, test_database, tmp_path):
+        """A broken full-text index must not hide books that match by title."""
+        service = BookService(get_database())
 
-        db = get_database()
-        service = BookService(db)
+        with (
+            patch("calibre_mcp.utils.fts_utils.find_fts_database", return_value=tmp_path / "broken.db"),
+            patch("calibre_mcp.utils.fts_utils.query_fts", side_effect=Exception("FTS query failed")) as query_fts,
+        ):
+            result = service.get_all(search="Scarlet", skip=0, limit=10)
 
-        # Mock FTS query to fail
-        with patch("calibre_mcp.services.book_service.query_fts") as mock_fts:
-            mock_fts.side_effect = Exception("FTS query failed")
-
-            with caplog.at_level(logging.WARNING):
-                result = service.get_all(search="Scarlet", skip=0, limit=10)
-
-            # Should still return results using LIKE fallback
-            assert "items" in result
-            # Should log FTS error
-            assert any("fts" in record.message.lower() for record in caplog.records)
+        query_fts.assert_called_once()
+        assert "A Study in Scarlet" in [book["title"] for book in result["items"]]
 
     @pytest.mark.asyncio
     async def test_empty_result_error_handling(self, test_database):
