@@ -16,17 +16,9 @@ import pytest
 
 
 @pytest.fixture
-async def initialized_server():
-    """Initialize the calibre-mcp server with test data."""
-    from calibre_mcp.db.database import get_database, init_database
-    from tests.fixtures.conftest import get_test_db_path
-
-    db_path = get_test_db_path()
-    if db_path.exists():
-        db_path.unlink()
-
-    init_database(str(db_path), echo=False, force=True)
-    yield get_database()
+def initialized_server(test_database):
+    """The bundled test library, open."""
+    return test_database
 
 
 class TestAuthorSearch:
@@ -39,11 +31,10 @@ class TestAuthorSearch:
 
         result = await query_books(operation="search", author="Arthur Conan Doyle", limit=50)
 
-        assert result["success"] is True
-        assert result["total_found"] > 0
+        assert result["total"] > 0
 
         # All returned books should be by Arthur Conan Doyle
-        for book in result["results"]:
+        for book in result["items"]:
             author_names = [a["name"] if isinstance(a, dict) else a for a in book.get("authors", [])]
             author_str = " ".join(author_names).lower()
             assert "conan" in author_str and "doyle" in author_str, (
@@ -57,11 +48,10 @@ class TestAuthorSearch:
 
         result = await query_books(operation="search", author="Doyle", limit=50)
 
-        assert result["success"] is True
-        assert result["total_found"] > 0
+        assert result["total"] > 0
 
         # Should match "Arthur Conan Doyle"
-        for book in result["results"]:
+        for book in result["items"]:
             author_names = [a["name"] if isinstance(a, dict) else a for a in book.get("authors", [])]
             author_str = " ".join(author_names).lower()
             assert "doyle" in author_str
@@ -73,11 +63,10 @@ class TestAuthorSearch:
 
         result = await query_books(operation="search", author="Conan Doyle", limit=50)
 
-        assert result["success"] is True
-        assert result["total_found"] > 0
+        assert result["total"] > 0
 
         # Should match "Arthur Conan Doyle" (has both "Conan" AND "Doyle")
-        for book in result["results"]:
+        for book in result["items"]:
             author_names = [a["name"] if isinstance(a, dict) else a for a in book.get("authors", [])]
             author_str = " ".join(author_names).lower()
             assert "conan" in author_str and "doyle" in author_str
@@ -89,11 +78,10 @@ class TestAuthorSearch:
 
         result = await query_books(operation="search", text="by Conan Doyle", limit=50)
 
-        assert result["success"] is True
-        assert result["total_found"] > 0
+        assert result["total"] > 0
 
         # Should extract author from query and find books
-        for book in result["results"]:
+        for book in result["items"]:
             author_names = [a["name"] if isinstance(a, dict) else a for a in book.get("authors", [])]
             author_str = " ".join(author_names).lower()
             assert "conan" in author_str and "doyle" in author_str
@@ -106,9 +94,8 @@ class TestAuthorSearch:
         # Search for "Conan Doyle" - should NOT match books mentioning this in description
         result = await query_books(operation="search", author="Conan Doyle", limit=50)
 
-        assert result["success"] is True
         # Results should be actual books BY Conan Doyle, not books that mention him
-        for book in result["results"]:
+        for book in result["items"]:
             author_names = [a["name"] if isinstance(a, dict) else a for a in book.get("authors", [])]
             author_str = " ".join(author_names).lower()
             # All results must be actual author matches
@@ -125,9 +112,10 @@ class TestSeriesSearch:
 
         result = await query_books(operation="search", series="Sherlock Holmes", limit=50)
 
-        if result["total_found"] > 0:
+        assert result["total"] > 0
+        if result["total"] > 0:
             # All returned books should be in Sherlock Holmes series
-            for book in result["results"]:
+            for book in result["items"]:
                 series_names = []
                 series_data = book.get("series")
                 if series_data:
@@ -147,8 +135,9 @@ class TestSeriesSearch:
         result = await query_books(operation="search", text="series Sherlock Holmes", limit=50)
 
         # If any results found, they should be from the series
-        if result["total_found"] > 0:
-            for book in result["results"]:
+        assert result["total"] > 0
+        if result["total"] > 0:
+            for book in result["items"]:
                 series_data = book.get("series")
                 assert series_data is not None
 
@@ -164,9 +153,9 @@ class TestCombinedSearch:
         result = await query_books(operation="search", author="Conan Doyle", tag="mystery", limit=50)
 
         # Should return books that are BOTH by Conan Doyle AND tagged as mystery
-        assert result["success"] is True
-        if result["total_found"] > 0:
-            for book in result["results"]:
+        assert result["total"] > 0
+        if result["total"] > 0:
+            for book in result["items"]:
                 author_names = [a["name"] if isinstance(a, dict) else a for a in book.get("authors", [])]
                 author_str = " ".join(author_names).lower()
                 assert "conan" in author_str and "doyle" in author_str
@@ -178,9 +167,9 @@ class TestCombinedSearch:
 
         result = await query_books(operation="search", author="Conan Doyle", min_rating=3, limit=50)
 
-        assert result["success"] is True
-        if result["total_found"] > 0:
-            for book in result["results"]:
+        assert result["total"] > 0
+        if result["total"] > 0:
+            for book in result["items"]:
                 # Should be by Conan Doyle
                 author_names = [a["name"] if isinstance(a, dict) else a for a in book.get("authors", [])]
                 author_str = " ".join(author_names).lower()
@@ -202,9 +191,8 @@ class TestEdgeCases:
 
         result = await query_books(operation="search", author="Nonexistent Author Name", limit=50)
 
-        assert result["success"] is True
-        assert result["total_found"] == 0
-        assert len(result.get("results", [])) == 0
+        assert result["total"] == 0
+        assert len(result["items"]) == 0
 
     @pytest.mark.asyncio
     async def test_series_search_no_matches(self, initialized_server):
@@ -213,8 +201,7 @@ class TestEdgeCases:
 
         result = await query_books(operation="search", series="Nonexistent Series Name", limit=50)
 
-        assert result["success"] is True
-        assert result["total_found"] == 0
+        assert result["total"] == 0
 
     @pytest.mark.asyncio
     async def test_case_insensitive_author_search(self, initialized_server):
@@ -226,7 +213,7 @@ class TestEdgeCases:
         result_lower = await query_books(operation="search", author="conan doyle", limit=50)
 
         # Both should find the same number of books
-        assert result_upper["total_found"] == result_lower["total_found"]
+        assert result_upper["total"] == result_lower["total"]
 
 
 if __name__ == "__main__":

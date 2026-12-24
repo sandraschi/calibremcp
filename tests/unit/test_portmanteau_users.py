@@ -18,7 +18,7 @@ with patch("calibre_mcp.server.mcp") as mock_mcp_instance:
 @pytest.mark.asyncio
 async def test_manage_users_create_user():
     """Test manage_users create_user operation."""
-    user_data = {"username": "testuser", "email": "test@example.com", "password": "password123", "role": "user"}
+    user_data = {"username": "testuser", "email": "test@example.com", "password": "Password123", "role": "reader"}
     result = await manage_users(operation="create_user", user_data=user_data)
 
     # Currently returns mock response

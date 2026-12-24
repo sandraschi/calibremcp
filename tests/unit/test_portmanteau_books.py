@@ -4,7 +4,7 @@ Unit tests for manage_books portmanteau tool.
 Tests all operations: add, get, details, update, delete
 """
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -32,7 +32,7 @@ def mock_book_helpers():
             "formats": ["EPUB"],
         }
 
-        get.return_value = {"id": "123", "title": "Test Book", "authors": [{"name": "Test Author"}], "has_cover": True}
+        get.return_value = {"id": "123", "title": "Test Book", "authors": ["Test Author"], "has_cover": True}
 
         update.return_value = {"success": True, "book_id": "123", "updated_fields": ["title", "rating"]}
 
@@ -93,28 +93,13 @@ async def test_manage_books_get(mock_book_helpers):
 @pytest.mark.asyncio
 async def test_manage_books_details(mock_book_helpers):
     """Test manage_books details operation."""
-    with (
-        patch("calibre_mcp.server.current_library", return_value="test_library"),
-        patch("calibre_mcp.server.BookDetailResponse") as BookDetailResponse,
-    ):
-        # Mock BookDetailResponse
-        mock_response = MagicMock()
-        mock_response.dict.return_value = {
-            "book_id": 123,
-            "title": "Test Book",
-            "authors": ["Test Author"],
-            "formats": ["EPUB", "PDF"],
-        }
-        BookDetailResponse.return_value = mock_response
-
+    with patch("calibre_mcp.server.current_library", "test_library"):
         result = await manage_books(operation="details", book_id="123")
 
         assert result["success"] is True
-        assert "book" in result
-        # Verify get_api_client was called
-        assert mock_book_helpers["get_client"].called
-        # Verify client.get_book_details was called
-        assert mock_book_helpers["client"].get_book_details.called
+        assert result["book"]["title"] == "Test Book"
+        assert result["book"]["library_name"] == "test_library"
+        mock_book_helpers["get"].assert_called_once()
 
 
 @pytest.mark.asyncio

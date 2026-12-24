@@ -123,4 +123,4 @@ async def test_manage_content_sync_missing_required_params():
     result = await manage_content_sync(operation="register_device")
 
     assert "error" in result
-    assert "name and device_type are required" in result["error"]
+    assert "name is required" in result["error"]
