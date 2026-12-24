@@ -1,6 +1,6 @@
 {
   "name": "calibre-mcp",
-  "version": "1.9.0",
+  "version": "1.11.0",
   "description": "Calibre e-book library MCP server with 31 portmanteau tools for search, management, export, and RAG",
   "hooks": "../hooks/hooks.json"
 }

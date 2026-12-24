@@ -8,10 +8,10 @@
     "type": "mcp_server",
     "status": "production",
     "framework": "FastMCP 3.4.4+",
-    "version": "1.10.0",
+    "version": "1.11.0",
     "icon": "book",
     "homeUrl": "https://github.com/sandraschi/calibremcp",
-    "tools": 31,
+    "tools": 34,
     "transport": [
         "stdio",
         "http"
