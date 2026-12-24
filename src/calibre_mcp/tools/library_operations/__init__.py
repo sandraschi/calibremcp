@@ -7,8 +7,10 @@ Consolidates all library-level operations into a single unified interface:
 - Bulk organizational tasks
 """
 
+from pathlib import Path
 from typing import Any
 
+from ...library_paths import active_library_dir
 from ...logging_config import get_logger
 from ...server import mcp
 from .list_books import list_books
@@ -26,7 +28,6 @@ async def manage_library_operations(
     library_path: str | None = None,
     dry_run: bool = True,
     # Series management parameters
-    update_metadata: bool = False,
     source_series: str | None = None,
     target_series: str | None = None,
     # Book listing parameters
@@ -44,24 +45,36 @@ async def manage_library_operations(
     Unified interface for bulk library-level book and series operations.
 
     Operations:
-    - analyze_series: Identify missing volumes, duplicates, or gaps in series numbering.
-    - fix_series_metadata: Automatically repair series numbering and naming issues.
-    - merge_series: Consolidate one series into another (useful for duplicates).
+    - analyze_series: List every series with its books and the numbers that are missing.
+    - fix_series_metadata: Not implemented.
+    - merge_series: Move the books of source_series into target_series (dry_run=True only shows the changes).
     - list_books: Advanced library-wide book listing with multi-field filtering.
 
     Example:
-    - manage_library_operations(operation="analyze_series", update_metadata=False)
+    - manage_library_operations(operation="analyze_series")
     - manage_library_operations(operation="list_books", author="Tolkien", limit=10)
     """
 
     try:
+        if library_path:
+            current = active_library_dir()
+            if current is None or Path(library_path).resolve() != current.resolve():
+                return {
+                    "success": False,
+                    "error": f"This library is not open: {library_path}",
+                    "message": "Open it first with manage_libraries(operation='switch').",
+                }
+
         if operation == "analyze_series":
-            series_manager = SeriesManager()
-            return await series_manager.analyze_series(library_path=library_path, update_metadata=update_metadata)
+            return await SeriesManager().analyze_series()
 
         if operation == "fix_series_metadata":
-            series_manager = SeriesManager()
-            return await series_manager.fix_series_metadata(library_path=library_path, dry_run=dry_run)
+            return {
+                "success": False,
+                "error": "not_implemented",
+                "message": "Renumbering series automatically is not implemented: it cannot tell a gap from a mistake. "
+                "Use analyze_series to find gaps and manage_books(operation='update') to correct a book.",
+            }
 
         if operation == "merge_series":
             if not source_series or not target_series:
@@ -72,7 +85,6 @@ async def manage_library_operations(
                 }
             series_manager = SeriesManager()
             return await series_manager.merge_series(
-                library_path=library_path,
                 source_series=source_series,
                 target_series=target_series,
                 dry_run=dry_run,
@@ -83,7 +95,7 @@ async def manage_library_operations(
                 query=query,
                 author=author,
                 tag=tag,
-                format=format_filter,
+                fmt=format_filter,
                 status=status,
                 limit=limit,
                 offset=offset,

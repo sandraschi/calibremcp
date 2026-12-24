@@ -56,9 +56,9 @@ class BaseTool:
 
         is_async = inspect.iscoroutinefunction(method)
 
-        # Get method signature (skip 'self')
+        # The method is bound, so its signature has no 'self'
         sig = inspect.signature(method)
-        params = list(sig.parameters.values())[1:]  # Skip 'self'
+        params = list(sig.parameters.values())
 
         # Create wrapper function with same signature as method
         # FastMCP requires explicit parameters matching the method signature
@@ -94,9 +94,9 @@ async def wrapper({params_str}):
 
     # Call method (handle both sync and async)
     if is_async:
-        return await method(self, **call_kwargs)
+        return await method(**call_kwargs)
     else:
-        return method(self, **call_kwargs)
+        return method(**call_kwargs)
 """
 
         # Execute in local scope - capture variables needed in closure
@@ -104,7 +104,6 @@ async def wrapper({params_str}):
 
         local_vars = {
             "method": method,
-            "self": self,
             "is_async": is_async,
             "typing": typing,
         }
@@ -112,7 +111,6 @@ async def wrapper({params_str}):
         exec_globals = {
             **globals(),
             "method": method,
-            "self": self,
             "is_async": is_async,
             "typing": typing,
         }

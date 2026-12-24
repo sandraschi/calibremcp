@@ -15,8 +15,11 @@ config.py / server.py load is honoured regardless of import order.
 
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 
 def _env_path(name: str) -> Path | None:
@@ -81,3 +84,41 @@ def discover_local_libraries() -> dict[str, Path]:
     if single is not None and (single / "metadata.db").exists():
         found.setdefault(single.name, single)
     return found
+
+
+async def open_default_library() -> Path | None:
+    """Open the library this user works with, and return its folder (None: none found).
+
+    Order: the library chosen last with manage_libraries, the configured one, the one
+    Calibre has open, the first one found.
+    """
+    from .config import CalibreConfig
+    from .config_discovery import get_active_calibre_library
+    from .db.database import init_database
+    from .server import storage
+
+    config = CalibreConfig()
+    if config.auto_discover_libraries:
+        config.discover_libraries()
+    found = config.discovered_libraries or {}
+
+    candidates: list[Path] = []
+    try:
+        chosen = await storage.get_current_library() if storage else None
+        if chosen in found:
+            candidates.append(Path(found[chosen].path))
+    except Exception:
+        logger.debug("Could not read the library chosen last", exc_info=True)
+    if config.local_library_path:
+        candidates.append(Path(config.local_library_path))
+    active = get_active_calibre_library()
+    if active:
+        candidates.append(Path(active.path))
+    candidates.extend(Path(info.path) for info in found.values())
+
+    for folder in candidates:
+        if (folder / "metadata.db").exists():
+            init_database(str((folder / "metadata.db").absolute()), echo=False, force=True)
+            logger.info("Opened library: %s", folder)
+            return folder
+    return None

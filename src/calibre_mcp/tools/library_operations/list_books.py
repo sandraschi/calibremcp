@@ -36,7 +36,7 @@ async def list_books(
         author: Filter by author name (case-insensitive partial match)
         tag: Filter by tag name (case-insensitive partial match)
         format: Filter by format (e.g., "epub", "pdf")
-        status: Filter by reading status (unread, reading, finished, abandoned)
+        status: Not supported, Calibre stores no reading status
         limit: Maximum number of results to return (1-1000, default: 50)
         offset: Offset for pagination (default: 0)
         sort_by: Field to sort by (title, author, date_added, pubdate, rating)
@@ -78,47 +78,37 @@ async def list_books(
         author_name = author if author else None
         tag_name = tag if tag else None
 
-        # Note: BookService doesn't directly support format or status filtering
-        # We'll filter those after getting results, or extend BookService if needed
-
-        # Query books using BookService
-        result = book_service.list(
-            skip=offset,
-            limit=limit,
-            search=search_term,
-            author_name=author_name,
-            tag_name=tag_name,
-            sort_by=book_sort_by,
-            sort_order=sort_order.lower(),
-        )
-
-        books = result.get("items", [])
-        total_count = result.get("total", 0)
-
-        # Apply format filter if specified
-        if fmt:
-            fmt_upper = fmt.upper()
-            filtered_books = []
-            for book in books:
-                book_formats = book.get("formats", [])
-                # Check if any format matches (formats are usually uppercase in BookService)
-                if any(f.upper() == fmt_upper for f in book_formats):
-                    filtered_books.append(book)
-            books = filtered_books
-            # Recalculate total (this is approximate since we filtered after pagination)
-            # In a full implementation, format filtering would be done in the database query
-
-        # Apply status filter if specified
         if status:
-            status_lower = status.lower()
-            filtered_books = []
-            for book in books:
-                book_status = book.get("status", "").lower()
-                if book_status == status_lower:
-                    filtered_books.append(book)
-            books = filtered_books
-            # Recalculate total (this is approximate since we filtered after pagination)
-            # In a full implementation, status filtering would be done in the database query
+            raise ValueError("Calibre stores no reading status, so books cannot be filtered by it")
+
+        def page(skip: int, size: int) -> dict[str, Any]:
+            return book_service.get_all(
+                skip=skip,
+                limit=size,
+                search=search_term,
+                author_name=author_name,
+                tag_name=tag_name,
+                sort_by=book_sort_by,
+                sort_order=sort_order.lower(),
+            )
+
+        if fmt:
+            # BookService cannot filter by format, so go through every match
+            matching = []
+            skip = 0
+            while True:
+                result = page(skip, 1000)
+                items = result.get("items", [])
+                matching += [b for b in items if any(f["format"] == fmt.upper() for f in b.get("formats", []))]
+                skip += len(items)
+                if not items or skip >= result.get("total", 0):
+                    break
+            total_count = len(matching)
+            books = matching[offset : offset + limit]
+        else:
+            result = page(offset, limit)
+            books = result.get("items", [])
+            total_count = result.get("total", 0)
 
         # Calculate has_more
         has_more = (offset + len(books)) < total_count

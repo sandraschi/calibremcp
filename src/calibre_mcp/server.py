@@ -17,6 +17,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from fastmcp import Client, FastMCP
+from fastmcp.server.middleware import Middleware
 from fastmcp.server.providers.proxy import FastMCPProxy
 from pydantic import BaseModel
 
@@ -259,6 +260,30 @@ DESIGN:
     on_duplicate="replace",
 )
 logger.info("FastMCP instance created")
+
+
+class OpenLibraryMiddleware(Middleware):
+    """Open the default library before the first tool call.
+
+    Over stdio nothing else does it: only query_books opened a library, so every other
+    tool that reads the database failed until somebody had searched for a book.
+    """
+
+    async def on_call_tool(self, context, call_next):
+        from .db.database import get_database
+        from .library_paths import open_default_library
+
+        try:
+            get_database()
+        except RuntimeError:
+            try:
+                await open_default_library()
+            except Exception:
+                logger.warning("Could not open a library", exc_info=True)
+        return await call_next(context)
+
+
+mcp.add_middleware(OpenLibraryMiddleware())
 
 if register_mcp_tool_metrics(mcp):
     logger.info("MCP tool-call Prometheus metrics middleware registered")

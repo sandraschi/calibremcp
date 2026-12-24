@@ -5,7 +5,6 @@ FastMCP 2.12 compliant - all tools self-register using @mcp.tool() decorator.
 """
 
 import json
-from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
@@ -707,76 +706,13 @@ async def search_books_helper(
         # Verify database is initialized AND connected to the correct library
         from calibre_mcp.db.database import get_database
 
-        from ..config import CalibreConfig
-        from ..config_discovery import get_active_calibre_library
-        from ..db.database import init_database
+        from ..library_paths import open_default_library
 
         logger.debug(
             "Checking database initialization",
             extra={"service": "book_tools", "action": "check_db"},
         )
 
-        config = CalibreConfig()
-        if config.auto_discover_libraries:
-            config.discover_libraries()
-
-        # Determine which library we should be using (same priority as server startup)
-        target_library_path = None
-        target_library_name = None
-
-        # 1. Try persisted library from storage
-        try:
-            from ..server import storage as server_storage
-
-            if server_storage and hasattr(server_storage, "get_current_library"):
-                try:
-                    persisted_library = await server_storage.get_current_library()
-                    if persisted_library and config.discovered_libraries:
-                        persisted_lib_info = config.discovered_libraries.get(persisted_library)
-                        if (
-                            persisted_lib_info
-                            and persisted_lib_info.path.exists()
-                            and (persisted_lib_info.path / "metadata.db").exists()
-                        ):
-                            target_library_path = persisted_lib_info.path
-                            target_library_name = persisted_library
-                except Exception:
-                    logger.debug("Failed to resolve persisted library info")
-        except (ImportError, AttributeError):
-            pass
-
-        # 2. Try config.local_library_path
-        if not target_library_path and config.local_library_path:
-            lib_path = Path(config.local_library_path)
-            metadata_db = lib_path / "metadata.db"
-            if lib_path.exists() and lib_path.is_dir() and metadata_db.exists():
-                target_library_path = lib_path
-                if config.discovered_libraries:
-                    for name, lib_info in config.discovered_libraries.items():
-                        if Path(lib_info.path) == target_library_path:
-                            target_library_name = name
-                            break
-                if not target_library_name:
-                    target_library_name = target_library_path.name
-
-        # 3. Try active library from Calibre config
-        if not target_library_path:
-            active_lib = get_active_calibre_library()
-            if active_lib and active_lib.path.exists() and (active_lib.path / "metadata.db").exists():
-                target_library_path = active_lib.path
-                target_library_name = active_lib.name
-
-        # 4. Fallback to first discovered library
-        if not target_library_path and config.discovered_libraries:
-            for lib_name, lib_info in config.discovered_libraries.items():
-                if lib_info.path.exists() and (lib_info.path / "metadata.db").exists():
-                    target_library_path = lib_info.path
-                    target_library_name = lib_name
-                    break
-
-        # Now check if database is initialized and using the correct library
-
-        # Simplified database initialization - just try to ensure we have a database.
         # Use raw SQL so we do not depend on Book ORM columns (e.g. flags) that may be
         # missing in older Calibre metadata.db.
         try:
@@ -794,19 +730,7 @@ async def search_books_helper(
                 f"Database issue: {db_error}",
                 extra={"service": "book_tools", "action": "db_check_failed"},
             )
-            # Try to initialize if needed
-            if target_library_path and (target_library_path / "metadata.db").exists():
-                try:
-                    init_database(
-                        str((target_library_path / "metadata.db").absolute()),
-                        echo=False,
-                        force=True,
-                    )
-                    logger.info(f"Initialized database with library: {target_library_name or target_library_path.name}")
-                except Exception as init_error:
-                    logger.exception(f"Failed to initialize database: {init_error}")
-                    raise ValueError(f"Cannot initialize database: {init_error}") from init_error
-            else:
+            if await open_default_library() is None:
                 raise ValueError("No valid database available") from None
 
         # Input validation

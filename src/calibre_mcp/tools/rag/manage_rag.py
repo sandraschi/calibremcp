@@ -44,7 +44,11 @@ async def rag_index_build(
     def _run() -> dict[str, Any]:
         meta_path = _get_metadata_path()
         if not meta_path or not meta_path.exists():
-            return format_error_response(error_msg="No library loaded. Use manage_libraries(operation='switch') first.")
+            return format_error_response(
+                error_msg="No library loaded. Use manage_libraries(operation='switch') first.",
+                error_code="NO_LIBRARY",
+                error_type="RuntimeError",
+            )
         try:
             from calibre_mcp.rag.indexer import build_rag_index
         except ImportError as e:
