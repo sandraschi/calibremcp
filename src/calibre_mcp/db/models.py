@@ -92,7 +92,7 @@ class Book(Base):
         "Publisher",
         secondary=books_publishers_link,
         back_populates="books",
-        lazy="noload",
+        lazy="selectin",
     )
     identifiers = relationship(
         "Identifier",

@@ -32,8 +32,9 @@ async def convert_book_format_helper(
     Returns:
         List[ConversionResponse]: Results of conversion operations
     """
-    # Implementation will be moved from server.py
-    pass
+    raise NotImplementedError(
+        "Format conversion is not implemented in CalibreMCP. Convert in Calibre, or with its ebook-convert program."
+    )
 
 
 # NOTE: @mcp.tool() decorator removed - use manage_files portmanteau tool instead
@@ -166,5 +167,4 @@ async def bulk_format_operations_helper(
     Returns:
         Dict[str, Any]: Results of bulk operations with statistics
     """
-    # Implementation will be moved from server.py
-    pass
+    raise NotImplementedError("Bulk format operations are not implemented in CalibreMCP. Use Calibre's bulk convert.")

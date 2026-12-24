@@ -6,14 +6,11 @@ and retrieving book information from Calibre libraries.
 """
 
 import asyncio
+from typing import Any
 
 from ...logging_config import get_logger, log_error
-from ...server import current_library
-from ...server_models import (
-    BookDetailResponse,
-    ConnectionTestResponse,
-    LibrarySearchResponse,
-)
+from ...server_models import ConnectionTestResponse
+from ...services.book_service import book_service
 
 # NOTE: get_api_client lives in ...server *after* the register_tools() call,
 # so a top-level import re-creates the circular ImportError this module just
@@ -25,121 +22,58 @@ logger = get_logger("calibremcp.tools.core")
 
 # Helper function - called by query_books portmanteau tool
 # NOT registered as MCP tool (no @mcp.tool() decorator)
-async def list_books_helper(query: str | None = None, limit: int = 50, sort: str = "title") -> LibrarySearchResponse:
+async def list_books_helper(
+    query: str | None = None,
+    limit: int = 50,
+    sort: str = "title",
+    author: str | None = None,
+    tag: str | None = None,
+    series: str | None = None,
+    offset: int = 0,
+    sort_order: str = "asc",
+) -> dict[str, Any]:
     """
-    List books from the current Calibre library with optional filtering and sorting.
+    List books from the current Calibre library, one page at a time.
 
-    Provides a paginated list of books with basic metadata. Supports text-based
-    filtering and multiple sorting options for efficient browsing.
+    Reads the open library directly; uses the content server only when remote
+    access is switched on. Errors are raised, never reported as an empty library.
 
     Args:
-        query: Optional text filter for title, author, or tags
+        query: Optional text filter for title, author, or series
         limit: Maximum number of books to return (1-200)
-        sort: Sort order - title, author, rating, or date
+        sort: Sort order - title, author, series, timestamp or pubdate
+        author: Only books by this author (partial match)
+        tag: Only books with this tag (partial match)
+        series: Only books in this series (partial match)
+        offset: Number of books to skip
+        sort_order: asc or desc
 
     Returns:
-        LibrarySearchResponse: List of books with metadata and pagination info
+        {"success": True, "items": [...], "total": int, "limit": int, "offset": int}
     """
-    try:
-        start_time = asyncio.get_event_loop().time()
-        from ...server import get_api_client  # lazy: defined after register_tools(); top-level import re-arms the cycle
+    from ...server import get_api_client  # lazy: defined after register_tools(); top-level import re-arms the cycle
 
-        client = await get_api_client()
+    limit = max(1, min(200, limit))
+    offset = max(0, offset)
 
-        # Validate limit
-        limit = max(1, min(200, limit))
-
-        # Perform search
-        results = await client.search_library(query=query, limit=limit, sort=sort)
-
-        end_time = asyncio.get_event_loop().time()
-        search_time_ms = int((end_time - start_time) * 1000)
-
-        return LibrarySearchResponse(
-            results=results,
-            total_found=len(results),
-            query_used=query,
-            search_time_ms=search_time_ms,
-            library_searched=current_library,
+    client = await get_api_client()
+    if client:
+        items = await client.search_library(query=query or author or tag or series, limit=limit, sort=sort)
+        total = len(items)
+    else:
+        result = book_service.get_all(
+            skip=offset,
+            limit=limit,
+            search=query,
+            author_name=author,
+            tag_name=tag,
+            series_name=series,
+            sort_by=sort,
+            sort_order=sort_order,
         )
+        items, total = result["items"], result["total"]
 
-    except Exception as e:
-        log_error(logger, "list_books", e)
-        return LibrarySearchResponse(
-            results=[],
-            total_found=0,
-            query_used=query,
-            search_time_ms=0,
-            library_searched=current_library,
-        )
-
-
-# get_book_details removed - migrated to manage_books(operation="details")
-# Use manage_books(operation="details", book_id=...) instead
-async def get_book_details_helper(book_id: int) -> BookDetailResponse:
-    """
-    Get complete metadata and file information for a specific book.
-
-    Retrieves all available information including formats, cover URLs,
-    publication details, and file paths for a specific book by ID.
-
-    Args:
-        book_id: Unique identifier of the book
-
-    Returns:
-        BookDetailResponse: Complete book metadata and file information
-    """
-    try:
-        from ...server import get_api_client  # lazy: defined after register_tools(); top-level import re-arms the cycle
-
-        client = await get_api_client()
-        book_data = await client.get_book_details(book_id)
-
-        if not book_data:
-            return BookDetailResponse(
-                book_id=book_id,
-                title="Book not found",
-                authors=[],
-                formats=[],
-                tags=[],
-                languages=[],
-                identifiers={},
-                download_links={},
-                library_name=current_library,
-            )
-
-        return BookDetailResponse(
-            book_id=book_id,
-            title=book_data.get("title", "Unknown"),
-            authors=book_data.get("authors", []),
-            series=book_data.get("series"),
-            series_index=book_data.get("series_index"),
-            rating=book_data.get("rating"),
-            tags=book_data.get("tags", []),
-            comments=book_data.get("comments"),
-            published=book_data.get("published"),
-            languages=book_data.get("languages", ["en"]),
-            formats=book_data.get("formats", []),
-            identifiers=book_data.get("identifiers", {}),
-            last_modified=book_data.get("last_modified"),
-            cover_url=book_data.get("cover_url"),
-            download_links=book_data.get("download_links", {}),
-            library_name=current_library,
-        )
-
-    except Exception as e:
-        log_error(logger, "get_book_details", e)
-        return BookDetailResponse(
-            book_id=book_id,
-            title="Error retrieving book",
-            authors=[],
-            formats=[],
-            tags=[],
-            languages=[],
-            identifiers={},
-            download_links={},
-            library_name=current_library,
-        )
+    return {"success": True, "items": items, "total": total, "limit": limit, "offset": offset}
 
 
 async def test_calibre_connection_helper() -> ConnectionTestResponse:

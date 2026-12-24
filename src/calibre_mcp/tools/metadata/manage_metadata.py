@@ -173,10 +173,12 @@ async def manage_metadata(
                         series_str = str(series_info)
 
                 rating = book_data.get("rating")
-                rating_str = f"{rating}/5" if rating else "Not rated"
+                rating_str = f"{rating / 2:g}/5" if rating else "Not rated"  # Calibre stores half stars
 
                 pubdate = book_data.get("pubdate")
-                pubdate_str = pubdate[:10] if pubdate else "Unknown"
+                pubdate_str = str(pubdate)[:10] if pubdate else "Unknown"
+                if pubdate_str.startswith("0101-"):  # Calibre's marker for "no date"
+                    pubdate_str = "Unknown"
 
                 isbn = book_data.get("isbn", "None")
                 formats_list = book_data.get("formats", [])

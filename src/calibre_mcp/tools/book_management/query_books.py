@@ -68,7 +68,7 @@ async def query_books(
     format_table: bool = False,
     limit: int = 50,
     offset: int = 0,
-    max_results: int = 20,
+    max_results: int | None = None,
     # Auto-open functionality
     auto_open: bool = False,
     auto_open_format: str = "EPUB",
@@ -298,8 +298,14 @@ async def query_books(
         if operation == "list":
             # Use list_books helper (simplified parameters)
             return await _list_books_helper(
-                query=author or tag or text or query,
+                query=text or query,
                 limit=limit,
+                sort=sort_by,
+                author=author,
+                tag=tag,
+                series=series,
+                offset=offset,
+                sort_order=sort_order,
             )
 
         if operation == "recent":

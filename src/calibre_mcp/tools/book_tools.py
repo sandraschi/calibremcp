@@ -339,7 +339,7 @@ async def search_books_helper(
     sort_order: str = "asc",
     limit: int = 50,
     offset: int = 0,
-    max_results: int = 20,
+    max_results: int | None = None,
     format_table: bool = False,
 ) -> dict[str, Any]:
     """
@@ -1369,7 +1369,7 @@ async def search_books_helper(
 
 # Helper function - called by query_books portmanteau tool
 # NOT registered as MCP tool (no @mcp.tool() decorator)
-async def get_books_by_series_helper(series_id: int) -> list[dict[str, Any]]:
+async def get_books_by_series_helper(series_id: int) -> dict[str, Any]:
     """
     Get all books that belong to a specific series, ordered by series position.
 
@@ -1381,7 +1381,7 @@ async def get_books_by_series_helper(series_id: int) -> list[dict[str, Any]]:
         series_id: The unique identifier of the series in the Calibre library
 
     Returns:
-        List of dictionaries containing book information, ordered by series_index.
+        {"items": [...], "total": int}, with the books ordered by series_index.
         Each book dictionary includes standard metadata plus:
         {
             "series": str - Series name
@@ -1391,7 +1391,7 @@ async def get_books_by_series_helper(series_id: int) -> list[dict[str, Any]]:
 
     Example:
         # Get all books in "The Lord of the Rings" series
-        series_books = get_books_by_series(series_id=42)
+        series_books = (await get_books_by_series_helper(series_id=42))["items"]
         print(f"Series has {len(series_books)} books")
         for book in series_books:
             print(f"  {book['series_index']}: {book['title']}")
@@ -1400,8 +1400,9 @@ async def get_books_by_series_helper(series_id: int) -> list[dict[str, Any]]:
         if len(series_books) < 6:
             print("Series appears incomplete")
     """
-    books = book_service.get_books_by_series(series_id)
-    return [book.dict() for book in books]
+    result = book_service.get_all(series_id=series_id, limit=1000)
+    items = sorted(result["items"], key=lambda book: book.get("series_index") or 0)
+    return {"items": items, "total": result["total"]}
 
 
 # Helper function - called by query_books portmanteau tool

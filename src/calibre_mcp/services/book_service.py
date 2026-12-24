@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import desc, or_
+from sqlalchemy import desc, func, or_, select
 from sqlalchemy.orm import joinedload
 
 from ..db.database import DatabaseService
@@ -14,9 +14,11 @@ from ..db.models import (  # Use db.models for query models
     Author,
     Book,  # Use db.models.Book for queries (has series relationship)
     Comment,
+    Publisher,
     Rating,
     Series,
     Tag,
+    books_ratings_link,
     first_series,
 )
 from ..logging_config import get_logger
@@ -181,7 +183,7 @@ class BookService(BaseService[Book, BookCreate, BookUpdate, BookResponse]):
         has_cover: bool | None = None,
         sort_by: str = "title",
         sort_order: str = "asc",
-        max_results: int = 20,
+        max_results: int | None = None,
         **filters: Any,
     ) -> dict[str, Any]:
         """
@@ -211,14 +213,18 @@ class BookService(BaseService[Book, BookCreate, BookUpdate, BookResponse]):
             ValueError: If invalid parameters are provided
         """
         start_time = time.time()
-        # Cap the result pool: full-text fetch stops at max_results instead of
-        # scanning everything (default 20). Page fetch is clamped below too.
-        try:
-            max_results = int(max_results or 20)
-        except (TypeError, ValueError):
-            max_results = 20
-        max_results = max(1, min(max_results, 500))
-        page_limit = min(limit, max(0, max_results - skip)) if skip < max_results else 0
+        # Cap the result pool of a text search: the full-text fetch stops at max_results
+        # (default 20) instead of scanning everything. Without search text there is no
+        # default cap, or listings and exports would silently stop at 20 books.
+        if max_results is None and not search:
+            page_limit = limit
+        else:
+            try:
+                max_results = int(max_results or 20)
+            except (TypeError, ValueError):
+                max_results = 20
+            max_results = max(1, min(max_results, 500))
+            page_limit = min(limit, max(0, max_results - skip))
         logger.info(
             "Starting get_all query",
             extra={
@@ -586,7 +592,7 @@ class BookService(BaseService[Book, BookCreate, BookUpdate, BookResponse]):
                         "series_id": series_id,
                     },
                 )
-                query = query.filter(Book.series_id == series_id)
+                query = query.filter(Book.series.any(Series.id == series_id))
 
             if series_name:
                 logger.debug(
@@ -809,14 +815,14 @@ class BookService(BaseService[Book, BookCreate, BookUpdate, BookResponse]):
                     # Unrated books don't have a rating entry - use outerjoin to include books without ratings
                     query = query.outerjoin(Book.ratings).filter(Rating.id.is_(None)).distinct()
                 else:
-                    # Filter by rating value - join to Rating table
+                    # Callers give stars (1-5); Calibre stores twice that, so half stars fit
                     query = query.join(Book.ratings)
                     if rating_value is not None:
-                        query = query.filter(Rating.rating == rating_value)
+                        query = query.filter(Rating.rating == rating_value * 2)
                     if min_rating is not None:
-                        query = query.filter(Rating.rating >= min_rating)
+                        query = query.filter(Rating.rating >= min_rating * 2)
                     if max_rating is not None:
-                        query = query.filter(Rating.rating <= max_rating)
+                        query = query.filter(Rating.rating <= max_rating * 2)
                     query = query.distinct()
 
             # Apply date range filters (pubdate = edition date, timestamp = added date)
@@ -867,59 +873,17 @@ class BookService(BaseService[Book, BookCreate, BookUpdate, BookResponse]):
             # you get books that match BOTH conditions (not OR)
             for field, value in filters.items():
                 if field == "publisher":
-                    # Publisher might be in identifiers table or custom columns
-                    # Try identifiers first (db.models universe: must match Book's join)
-                    from ..db.models import Identifier as DbIdentifier
-
                     if value:
-                        publisher_filter = f"%{value}%"
-                        query = (
-                            query.join(DbIdentifier, Book.identifiers)
-                            .filter(DbIdentifier.type == "publisher")
-                            .filter(DbIdentifier.val.ilike(publisher_filter))
-                            .distinct()
-                        )
+                        query = query.filter(Book.publishers.any(Publisher.name.ilike(f"%{value}%")))
                 elif field == "publishers":
-                    # Multiple publishers - OR within publishers list, AND with other filters
-                    from ..db.models import Identifier as DbIdentifier
-
+                    # OR within the publishers list, AND with other filters
                     if value and isinstance(value, (list, tuple)):
-                        publisher_conditions = []
-                        for pub in value:
-                            pub_filter = f"%{pub}%"
-                            publisher_conditions.append(DbIdentifier.val.ilike(pub_filter))
-                        if publisher_conditions:
-                            query = (
-                                query.join(DbIdentifier, Book.identifiers)
-                                .filter(DbIdentifier.type == "publisher")
-                                .filter(or_(*publisher_conditions))
-                                .distinct()
-                            )
+                        query = query.filter(
+                            Book.publishers.any(or_(*[Publisher.name.ilike(f"%{pub}%") for pub in value]))
+                        )
                 elif field == "has_publisher":
-                    from ..db.models import Identifier as DbIdentifier
-
-                    if value is True:
-                        # Has publisher
-                        query = (
-                            query.join(DbIdentifier, Book.identifiers)
-                            .filter(DbIdentifier.type == "publisher")
-                            .filter(DbIdentifier.val.isnot(None))
-                            .filter(DbIdentifier.val != "")
-                            .distinct()
-                        )
-                    elif value is False:
-                        # No publisher - use subquery
-                        subquery = (
-                            session.query(DbIdentifier)
-                            .filter(
-                                DbIdentifier.book == Book.id,
-                                DbIdentifier.type == "publisher",
-                                DbIdentifier.val.isnot(None),
-                                DbIdentifier.val != "",
-                            )
-                            .exists()
-                        )
-                        query = query.filter(~subquery)
+                    if value is not None:
+                        query = query.filter(Book.publishers.any() if value else ~Book.publishers.any())
                 elif hasattr(Book, field):
                     column = getattr(Book, field)
                     if isinstance(value, (list, tuple, set)):
@@ -937,16 +901,17 @@ class BookService(BaseService[Book, BookCreate, BookUpdate, BookResponse]):
                     "sort_order": sort_order,
                 },
             )
-            # Note: In actual Calibre databases, rating might be stored differently.
-            # Since books_ratings_link table doesn't exist in user's database,
-            # we'll skip rating sort for now or use a workaround.
+            rating_sort = (
+                select(func.max(Rating.rating))
+                .join(books_ratings_link, books_ratings_link.c.rating == Rating.id)
+                .where(books_ratings_link.c.book == Book.id)
+                .scalar_subquery()
+            )
             sort_mapping = {
                 "title": Book.title,
                 "author": Author.sort,
                 "series": Series.name,
-                # Rating: books_ratings_link doesn't exist in actual Calibre schema
-                # Skip rating sort or implement alternative access method
-                "rating": Book.title,  # Fallback to title sort for now
+                "rating": func.coalesce(rating_sort, 0),
                 "timestamp": Book.timestamp,
                 "pubdate": Book.pubdate,
             }
@@ -955,7 +920,7 @@ class BookService(BaseService[Book, BookCreate, BookUpdate, BookResponse]):
             sort_field = sort_field.desc() if sort_order.lower() == "desc" else sort_field.asc()
 
             # Special handling for author/series sorting to avoid duplicates
-            if sort_by.lower() in ("author", "series"):
+            if sort_by.lower() in ("author", "series", "rating"):
                 query = query.order_by(sort_field, Book.sort)
             else:
                 query = query.order_by(sort_field)
@@ -1065,7 +1030,7 @@ class BookService(BaseService[Book, BookCreate, BookUpdate, BookResponse]):
                     f"No matching books found{hint}. Try fewer words, an author= filter, "
                     "or raise max_results (default 20)."
                 )
-            elif total > max_results and skip + page_limit >= max_results:
+            elif max_results is not None and total > max_results and skip + page_limit >= max_results:
                 result["message"] = (
                     f"Showing first {max_results} of {total} matches. Narrow the query or raise max_results for more."
                 )
