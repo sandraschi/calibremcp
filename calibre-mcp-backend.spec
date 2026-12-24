@@ -89,6 +89,7 @@ for pkg in (
     "rich",
     "psutil",
     "keyring",
+    "opentelemetry-api",
 ):
 
     try:
@@ -287,7 +288,8 @@ a = Analysis(
 )
 
 # Strip .dist-info but preserve metadata for packages that need it at runtime
-_keep_dist = ['fastmcp-', 'mcp-', 'prefab_ui-', 'opentelemetry-', 'email_validator-', 'annotated_doc-', 'annotated-doc-']
+# (entry points: opentelemetry context, keyring backends)
+_keep_dist = ['fastmcp-', 'mcp-', 'prefab_ui-', 'opentelemetry_api-', 'keyring-', 'fastembed-', 'lancedb-', 'pydantic-', 'email_validator-', 'annotated_doc-', 'annotated-doc-']
 _saved = [e for e in a.datas if isinstance(e, tuple) and any(k in str(e[0]) for k in _keep_dist) and '.dist-info' in str(e[0])]
 for _list in [a.datas, a.binaries, a.zipfiles, a.scripts]:
     _list[:] = [e for e in _list if not (isinstance(e, tuple) and '.dist-info' in str(e[0]))]

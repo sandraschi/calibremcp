@@ -38,7 +38,7 @@ This keeps the tool list manageable while maintaining full functionality.
 | `manage_publishers` | List, create, update, delete publishers | `list`, `create`, `update`, `delete` |
 | `manage_files` | Read, write, convert book files | `read`, `write`, `convert` |
 | `manage_analysis` | Library health and statistics | `analyze`, `stats`, `health` |
-| `manage_library_operations` | Series fixes, merges, list all books | `analyze_series`, `fix_series_metadata`, `merge_series` |
+| `manage_library_operations` | Series gaps, merging series, list all books | `analyze_series`, `merge_series`, `list_books` |
 | `export_books` | Export/import book lists | `export`, `import` |
 | `calibre_ocr` | OCR operations on PDF/image books | — |
 | `calibre_metadata_export_json` | Export full library metadata as JSON | — |

@@ -23,13 +23,17 @@
   web app: every call failed.
 - AI synopsis, critical reception, topic research and book research failed in every AI app.
 - Canon lists did not load on PCs where Windows lacks a root certificate.
+- In AI apps, most tools that read the library failed until a book search had opened it.
+- `calibre_ocr` could not run, and was missing on Python 3.12 and 3.13.
+- `manage_library_operations`: `analyze_series`, `merge_series` and `list_books` failed on every
+  call. Merging shows its plan first (`dry_run`) and numbers the books after the last one.
 - The search and sort forms, book pages and series pages in the desktop app.
 - The backend stopped answering when the diagnostics page was opened.
 - The overview said the Calibre content server was online without looking.
 
 ### Changed
 - What was never written now says so instead of answering with nothing: format conversion, tag
-  organization, automatic metadata fixes and the curated passes. Their buttons are gone.
+  organization, automatic metadata fixes, renumbering series and the curated passes. Their buttons are gone.
 - The registry entry, bundle, installer and server all report the same version.
 
 ## Calibre MCP v1.10.0 (2026-10-15)
