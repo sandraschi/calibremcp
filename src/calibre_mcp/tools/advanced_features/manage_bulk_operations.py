@@ -96,7 +96,7 @@ async def manage_bulk_operations(
 
         # Export parameters
         export_path: Path where to export books (required for 'export')
-        format: Export format - 'directory' or 'zip' (default: "directory", for 'export')
+        fmt: Export format - 'directory' or 'zip' (default: "directory", for 'export')
 
         # Delete parameters
         delete_files: Whether to delete associated files (default: True, for 'delete')
@@ -189,7 +189,7 @@ async def manage_bulk_operations(
                     book_ids=book_ids,
                     export_path=export_path,
                     library_path=library_path,
-                    format=fmt,
+                    fmt=fmt,
                 )
             except Exception as e:
                 return handle_tool_error(

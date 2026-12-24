@@ -9,8 +9,6 @@ from typing import Any
 
 from ...logging_config import get_logger
 from ..shared.error_handling import format_error_response
-
-# Import the deprecated BulkOperationsTool as a helper
 from .bulk_operations import BulkOperationsTool
 
 logger = get_logger("calibremcp.tools.bulk_operations")
@@ -58,9 +56,7 @@ async def export_helper(
     """Helper to export multiple books."""
     try:
         tool = _get_bulk_tool()
-        return await tool.bulk_export(
-            book_ids=book_ids, export_path=export_path, library_path=library_path, format=format
-        )
+        return await tool.bulk_export(book_ids=book_ids, export_path=export_path, library_path=library_path, format=fmt)
     except Exception as e:
         logger.error(f"Error exporting books: {e}", exc_info=True)
         return format_error_response(
@@ -96,20 +92,10 @@ async def convert_helper(
     library_path: str | None = None,
     output_path: str | None = None,
 ) -> dict[str, Any]:
-    """Helper to convert multiple books."""
-    try:
-        tool = _get_bulk_tool()
-        return await tool.bulk_convert(
-            book_ids=book_ids,
-            target_format=target_format,
-            library_path=library_path,
-            output_path=output_path,
-        )
-    except Exception as e:
-        logger.error(f"Error converting books: {e}", exc_info=True)
-        return format_error_response(
-            error_msg=f"Failed to convert books: {str(e)}",
-            error_code="CONVERT_ERROR",
-            error_type=type(e).__name__,
-            operation="convert",
-        )
+    """Format conversion does not exist yet."""
+    return format_error_response(
+        error_msg="Format conversion is not implemented in CalibreMCP. Use Calibre's bulk convert.",
+        error_code="NOT_IMPLEMENTED",
+        error_type="NotImplementedError",
+        operation="convert",
+    )

@@ -35,8 +35,8 @@ async def manage_metadata(
 
     Operations:
     - update: Bulk update fields (title, tags, rating, etc.) for multiple books.
-    - organize_tags: AI-powered tag organization and cleanup suggestions.
-    - fix_issues: Automatically fix common metadata inconsistencies.
+    - organize_tags: Planned, not implemented yet (see manage_tags).
+    - fix_issues: Planned, not implemented yet.
     - show: Display deep metadata for a book in a formatted view/browser.
 
     Example:

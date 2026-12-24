@@ -30,8 +30,7 @@ async def japanese_book_organizer_helper() -> JapaneseBookOrganization:
     Returns:
         JapaneseBookOrganization: Organized Japanese content with reading recommendations
     """
-    # Implementation will be moved from server.py
-    pass
+    raise NotImplementedError("Planned, not written yet")
 
 
 async def it_book_curator_helper() -> ITBookCuration:
@@ -44,8 +43,7 @@ async def it_book_curator_helper() -> ITBookCuration:
     Returns:
         ITBookCuration: Organized IT content with learning recommendations
     """
-    # Implementation will be moved from server.py
-    pass
+    raise NotImplementedError("Planned, not written yet")
 
 
 async def reading_recommendations_helper() -> ReadingRecommendations:
@@ -58,5 +56,4 @@ async def reading_recommendations_helper() -> ReadingRecommendations:
     Returns:
         ReadingRecommendations: Personalized reading recommendations with reasoning
     """
-    # Implementation will be moved from server.py
-    pass
+    raise NotImplementedError("Planned, not written yet")

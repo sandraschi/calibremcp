@@ -138,8 +138,9 @@ async def auto_organize_tags_helper() -> TagStatsResponse:
     Returns:
         TagStatsResponse: Tag organization suggestions and cleanup stats
     """
-    # Implementation will be moved from server.py
-    pass
+    raise NotImplementedError(
+        "Tag organization is not implemented. Use manage_tags (find_duplicates, get_unused) instead."
+    )
 
 
 # NOTE: @mcp.tool() decorator removed - use manage_metadata portmanteau tool instead
@@ -153,5 +154,6 @@ async def fix_metadata_issues_helper() -> MetadataUpdateResponse:
     Returns:
         MetadataUpdateResponse: Results of automatic metadata fixes
     """
-    # Implementation will be moved from server.py
-    pass
+    raise NotImplementedError(
+        "Automatic metadata fixes are not implemented. Use operation='update' for the books concerned."
+    )

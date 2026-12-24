@@ -363,8 +363,8 @@ result = await manage_viewer(operation="open_random", series="Sherlock Holmes", 
 #### **Operations**
 
 1. **`operation="update"`**: Update metadata for single or multiple books (requires `updates`)
-2. **`operation="organize_tags"`**: AI-powered tag organization and cleanup suggestions
-3. **`operation="fix_issues"`**: Automatically fix common metadata problems
+2. **`operation="organize_tags"`**: planned, not implemented yet
+3. **`operation="fix_issues"`**: planned, not implemented yet
 4. **`operation="show"`** ⭐ **NEW**: Display comprehensive book metadata in formatted popup/modal
 
 #### **show Operation**
