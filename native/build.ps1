@@ -5,6 +5,7 @@ $Triple = "x86_64-pc-windows-msvc"
 $ResourceDir = "$PSScriptRoot\resources"
 $DevDir = "$PSScriptRoot\binaries"
 New-Item -ItemType Directory -Force -Path $ResourceDir, $DevDir | Out-Null
+# Build in a clone with its own .venv: MCP servers of AI apps may be running from the main checkout's .venv.
 
 Write-Host "=== ${RepoName} Tauri Release Build ===" -ForegroundColor Cyan
 
@@ -15,7 +16,8 @@ foreach ($dir in $frontendDirs) {
     if (Test-Path "$frontend\package.json") {
         Write-Host "-> [1/4] Building frontend ($dir)..." -ForegroundColor Yellow
         Push-Location $frontend
-        npm install --silent 2>$null
+        npm ci --silent 2>$null
+        if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
 
         Write-Host "  tsc --noEmit..." -ForegroundColor Gray
         $tscOut = npx tsc --noEmit 2>&1
@@ -54,8 +56,6 @@ Write-Host "-> [2/4] PyInstaller backend..." -ForegroundColor Yellow
 $specFile = "$Root\${RepoName}-backend.spec"
 if (Test-Path $specFile) {
     Push-Location $Root
-    Get-Process -Name "${RepoName}-backend" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Milliseconds 500
     # Patch fastmcp to not crash on missing metadata (dist-info stripped below)
     $fm = "$Root\.venv\Lib\site-packages\fastmcp\__init__.py"
     if (Test-Path $fm) {
@@ -70,22 +70,6 @@ if (Test-Path $specFile) {
             Write-Host "  Patched fastmcp metadata fallback" -ForegroundColor Yellow
         }
     }
-    # Patch opentelemetry context to handle missing entry points in frozen exe
-    $otCtx = "$Root\.venv\Lib\site-packages\opentelemetry\context\__init__.py"
-    if (Test-Path $otCtx) {
-        $c = Get-Content $otCtx -Raw
-        if ($c -match 'except Exception.*\n.*logger\.exception.*\n.*return next.*') {
-            $c = $c -replace '(except Exception:.*?logger\.exception.*?)return next\(', '$1try: return next('
-            $c = $c -replace '(\s+\)).load\(\)\(\)\s*\n\s*_RUNTIME_CONTEXT', ').load()()
-        except StopIteration:
-            from opentelemetry.context.contextvars_context import ContextVarsRuntimeContext
-            return ContextVarsRuntimeContext()
-
-_RUNTIME_CONTEXT'
-            Set-Content $otCtx -Value $c -Encoding utf8
-            Write-Host "  Patched opentelemetry context StopIteration fallback" -ForegroundColor Yellow
-        }
-    }
     # NOTE: never `uv run pyinstaller` — uv sync rewrites the venv entry-point
     # exes and dies on os error 32 while any server holds them open. Use the
     # venv's own pyinstaller (install without sync if missing).
@@ -95,6 +79,7 @@ _RUNTIME_CONTEXT'
         uv pip install --python "$Root\.venv\Scripts\python.exe" pyinstaller
         if ($LASTEXITCODE -ne 0) { throw "pyinstaller install failed with exit code $LASTEXITCODE" }
     }
+    Remove-Item "$Root\dist\${RepoName}-backend.exe" -Force -ErrorAction SilentlyContinue
     & $pyiExe "$specFile" --clean --noconfirm
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed with exit code $LASTEXITCODE" }
     Pop-Location
@@ -122,22 +107,63 @@ if (Test-Path $envExampleSrc) {
 }
 
 Write-Host "  Smoke-testing frozen binary..." -ForegroundColor Yellow
-$testPort = 11999
-$oldPort = $env:PORT; $oldHost = $env:HOST
-$env:PORT = "$testPort"; $env:HOST = "127.0.0.1"
+# A free port: with a fixed one, another repo's build answered in our place.
+$listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+$listener.Start(); $testPort = $listener.LocalEndpoint.Port; $listener.Stop()
+$oldData = $env:CALIBRE_MCP_DATA_DIR
+$env:CALIBRE_MCP_DATA_DIR = Join-Path $env:TEMP 'calibre-mcp-build-smoke'
+$oldPort = $env:MCP_PORT
+$oldHost = $env:MCP_HOST
+$env:MCP_PORT = "$testPort"
+$env:MCP_HOST = "127.0.0.1"
+$env:CALIBRE_TAURI = '1'  # as the desktop app starts it
 $testProc = Start-Process -FilePath $src -NoNewWindow -PassThru -RedirectStandardError "$Root\dist\pyi-crash.log"
-Start-Sleep -Seconds 5
-$env:PORT = $oldPort; $env:HOST = $oldHost
+# Cold start of a 150MB onefile (unpack + pandas/pyarrow/onnx imports) can
+# take 60s+ - poll /api/health instead of a single shot after N seconds.
+$healthy = $false
+for ($i = 0; $i -lt 24; $i++) {
+    Start-Sleep -Seconds 5
+    if ($testProc.HasExited) { break }
+    try {
+        $probe = Invoke-WebRequest "http://127.0.0.1:$testPort/api/health" -UseBasicParsing -TimeoutSec 5
+        if ($probe.StatusCode -eq 200) { $healthy = $true; break }
+    } catch { }
+}
+$env:MCP_PORT = $oldPort
+$env:MCP_HOST = $oldHost
+$env:CALIBRE_TAURI = $null
 if ($testProc.HasExited) {
     $crash = Get-Content "$Root\dist\pyi-crash.log" -Raw
     throw "Frozen binary crashed on launch (exit $($testProc.ExitCode)):`n$crash"
 }
-$testProc.Kill(); $testProc.Dispose()
+if (-not $healthy) {
+    $crash = Get-Content "$Root\dist\pyi-crash.log" -Raw -ErrorAction SilentlyContinue
+    taskkill.exe /F /T /PID $testProc.Id | Out-Null; $testProc.Dispose()
+    throw "Frozen binary alive but /api/health unreachable on :$testPort after 120s - $_`n$crash"
+}
+Write-Host "  Frozen backend answers /api/health on :$testPort" -ForegroundColor Gray
+taskkill.exe /F /T /PID $testProc.Id | Out-Null; $testProc.Dispose()
 Remove-Item "$Root\dist\pyi-crash.log" -Force -ErrorAction SilentlyContinue
+
+# The installer registers this exe in AI apps with MCP_TRANSPORT=stdio and no arguments.
+Write-Host "  Smoke-testing frozen binary (stdio MCP handshake)..." -ForegroundColor Yellow
+$oldTransport = $env:MCP_TRANSPORT; $oldApi = $env:CALIBREOPS_API_URL
+$env:MCP_TRANSPORT = 'stdio'
+$env:CALIBREOPS_API_URL = 'http://127.0.0.1:9/mcp'  # do not proxy to a running calibre-mcp
+& "$Root\.venv\Scripts\python.exe" "$Root\scripts\smoke_stdio.py" $src
+$stdioExit = $LASTEXITCODE
+$env:MCP_TRANSPORT = $oldTransport; $env:CALIBREOPS_API_URL = $oldApi; $env:CALIBRE_MCP_DATA_DIR = $oldData
+if ($stdioExit -ne 0) { throw "Frozen binary failed the stdio MCP handshake" }
 Write-Host "  Frozen binary smoke test PASSED" -ForegroundColor Green
 
 Copy-Item $src "$ResourceDir\${RepoName}-backend.exe" -Force
 Copy-Item $src "$DevDir\${RepoName}-backend-$Triple.exe" -Force
+
+Push-Location $PSScriptRoot
+$cliVersion = ((npx @tauri-apps/cli --version) -split ' ')[-1]  # the CLI that builds; its template must match
+Pop-Location
+# Installer template with the "Register in AI tools" page. Without it the installer registers without asking.
+& "$(Split-Path -Parent $Root)\mcp-central-docs\scripts\patch-nsis-template.ps1" -OutFile "$PSScriptRoot\windows\installer.nsi" -CliVersion $cliVersion
 
 # Step 4: Single NSIS installer
 Write-Host "-> [4/4] Tauri NSIS bundle..." -ForegroundColor Yellow
@@ -151,7 +177,8 @@ Pop-Location
 $distDir = Join-Path $Root "dist"
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 $nsisDir = "$PSScriptRoot\target\release\bundle\nsis"
-if (Test-Path $nsisDir) { Copy-Item "$nsisDir\*-setup.exe" "$distDir\" -Force }
+$version = (Get-Content "$PSScriptRoot\tauri.conf.json" -Raw | ConvertFrom-Json).version
+Copy-Item "$nsisDir\*_${version}_x64-setup.exe" "$distDir\${RepoName}-${version}-setup.exe" -Force
 
 # Clean up stray backend exe that Tauri drops in target/release/ (shadow copy risk)
 $strayExe = "$PSScriptRoot\target\release\${RepoName}-backend.exe"
@@ -176,4 +203,4 @@ if (Test-Path "$frontendDir\package.json") {
 }
 
 Write-Host "=== Build complete ===" -ForegroundColor Green
-Write-Host "Ship: $nsisDir\*.exe"
+Write-Host "Ship: $distDir\${RepoName}-${version}-setup.exe"
