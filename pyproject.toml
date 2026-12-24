@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "calibremcp"
 version = "1.11.0"
-description = "Conversational Calibre e-book library management: search, metadata, tags, conversion, RAG"
+description = "Conversational Calibre e-book library management: search, metadata, tags, comments, semantic search"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
