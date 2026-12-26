@@ -90,6 +90,7 @@ Together, Calibre Content Server provides the high-performance reading and distr
 | [About Calibre Web](docs/ABOUT_CALIBRE_WEB.md) | Calibre Content Server (modern SPA) vs calibre-web vs CalibreMCP |
 | [About Plugins](docs/ABOUT_PLUGINS.md) | CalibreMCP Integration plugin, calibreops-bridge, roadmap |
 | [About MCP Tools](docs/ABOUT_MCP_TOOLS.md) | 34 portmanteau tools, architecture, agentic flows |
+| [OPDS 1.2 / 2.0 Catalogs](docs/OPDS_GUIDE.md) | `manage_opds` discovery, local duplicate checks, and local OPDS bridge setup (incl. Z-Library) |
 | [About AI Workflows](docs/ABOUT_AI_WORKFLOWS.md) | RAG, FTS, skills, prompts, sampling, agentic chaining |
 
 ## Key links
@@ -113,6 +114,7 @@ Together, Calibre Content Server provides the high-performance reading and distr
 
 - **FastMCP 3.2** — Universal connect (stdio + HTTP), sampling, agentic tool chaining
 - **34 portmanteau tools** - Consolidated operations (search, manage, export, OCR, viewer, canon, contents)
+- **OPDS 1.2 / 2.0 discovery (`manage_opds`)** - Browse, OpenSearch-query, duplicate-check against `metadata.db`, and import from public or local OPDS catalogs ([guide](docs/OPDS_GUIDE.md))
 - **Canon Coverage** — Gap analysis vs Gutenberg Top 100, Nobel laureates, Delphi catalog, pasted lists
 - **Collection contents** — Delphi-style omnibus TOC index; contained works searchable, never counted
 - **Metadata RAG (LanceDB)** — Semantic search over title, authors, tags, comments

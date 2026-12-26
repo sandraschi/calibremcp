@@ -18,6 +18,7 @@ from ..shared.error_handling import format_error_response, handle_tool_error
 from .annas_client import download_annas_book, search_annas
 from .arxiv_client import download_arxiv_paper, search_arxiv
 from .gutenberg_client import download_gutenberg_book, search_gutenberg
+from .opds_client import download_opds_book, search_opds_catalog
 
 logger = get_logger("calibremcp.tools.import_export")
 
@@ -32,6 +33,7 @@ async def manage_import(
     book_id: int | None = None,
     arxiv_id: str | None = None,
     fmt: str | None = None,
+    catalog: str | None = None,
     max_results: int = 20,
     library_path: str | None = None,
 ) -> dict[str, Any]:
@@ -41,6 +43,8 @@ async def manage_import(
     SUPPORTED OPERATIONS:
     - from_path: Add book from local file path
     - from_url: Download book from URL and add
+    - opds_search: Search a configured OPDS 1.2/2.0 catalog (or see manage_opds)
+    - opds_import: Download an OPDS acquisition URL and add to Calibre
     - annas_search: Search Anna's Archive
     - annas_download: Download from Anna's by MD5
     - gutenberg_search: Search Project Gutenberg
@@ -73,11 +77,61 @@ async def manage_import(
                 )
             return await _download_and_add(url.strip(), library_path)
 
+        if operation == "from_path":
+            if not file_path or not file_path.strip():
+                return format_error_response(
+                    error_msg="file_path is required for from_path",
+                    error_code="MISSING_PARAM",
+                    error_type="ValueError",
+                    operation=operation,
+                    suggestions=["Provide file_path='C:/path/to/book.epub'"],
+                    related_tools=["manage_import"],
+                )
             return await add_book_helper(
                 file_path=file_path.strip(),
                 fetch_metadata=True,
                 library_path=library_path,
             )
+
+        if operation == "opds_search":
+            target = (catalog or url or "").strip()
+            if not target or not query or not query.strip():
+                return format_error_response(
+                    error_msg="catalog (or url) and query are required for opds_search",
+                    error_code="MISSING_PARAM",
+                    error_type="ValueError",
+                    operation=operation,
+                    suggestions=["Use manage_opds(operation='search', catalog='standard-ebooks', query='...')"],
+                    related_tools=["manage_opds", "manage_import"],
+                )
+            return await search_opds_catalog(
+                catalog_or_url=target,
+                query=query.strip(),
+                max_results=max_results,
+                library_path=library_path,
+            )
+
+        if operation == "opds_import":
+            if not url or not url.strip():
+                return format_error_response(
+                    error_msg="url is required for opds_import",
+                    error_code="MISSING_PARAM",
+                    error_type="ValueError",
+                    operation=operation,
+                    suggestions=["Provide an OPDS acquisition link URL"],
+                    related_tools=["manage_opds", "manage_import"],
+                )
+            tmp_path, err = await download_opds_book(
+                download_url=url.strip(),
+                preferred_format=fmt or "epub",
+                catalog_name=catalog,
+            )
+            if err or not tmp_path:
+                return {"success": False, "error": err or "OPDS download failed"}
+            try:
+                return await add_book_helper(file_path=tmp_path, library_path=library_path)
+            finally:
+                Path(tmp_path).unlink(missing_ok=True)
 
         if operation == "annas_download":
             if not md5 or not md5.strip():

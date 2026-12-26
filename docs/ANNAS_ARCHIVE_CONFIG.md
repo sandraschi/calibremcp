@@ -1,6 +1,9 @@
 # Anna's Archive Integration
 
-**Date**: 2025-01-30
+**Date**: 2025-01-30 (Status updated: 2026-12-26)
+
+> [!WARNING]
+> **Status Update (2026-12-26):** Anna's Archive shut down operations on December 16, 2026 after reporting loss of access to its servers. Watch out for unsigned copycat/phishing domains (verify any claimed relaunch against their published PGP key). For current book discovery and connecting local Z-Library / Calibre / Kavita OPDS bridges, use the core `manage_opds` tool documented in **[OPDS_GUIDE.md](OPDS_GUIDE.md)**.
 
 ## Overview
 

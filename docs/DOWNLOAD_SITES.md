@@ -1,8 +1,19 @@
 # CalibreMCP - Import Hub: Download Sites Guide
 
-CalibreMCP provides a unified **Import Hub** for acquiring books from three primary sources. Each source has specific technical behaviors, mirror configurations, and stability enhancements implementing in v1.5.0.
+CalibreMCP provides a unified **Import Hub** for acquiring books from open-access, OPDS, and legacy sources.
 
-## 1. Anna's Archive (Shadow Library)
+## 0. OPDS 1.2 / 2.0 Catalogs (`manage_opds` - Recommended)
+
+CalibreMCP natively supports **OPDS 1.2 (Atom XML)** and **OPDS 2.0 (JSON)** catalogs via the core `manage_opds` tool (with built-in `standard-ebooks`, `gutenberg`, and `internet-archive` catalogs, OpenSearch auto-discovery, read-only local duplicate detection, and custom catalog support via `CALIBRE_OPDS_CATALOGS` for Calibre Content Server, Calibre-Web, Kavita, Komga, or local OPDS bridges such as Z-Library OPDS bridges).
+
+See **[OPDS_GUIDE.md](OPDS_GUIDE.md)** for full setup, tool examples, and notes on connecting local OPDS bridges after the December 2026 Anna's Archive shutdown.
+
+---
+
+## 1. Anna's Archive (Shadow Library - Legacy / Offline Dec 2026)
+
+> [!NOTE]
+> Anna's Archive announced its shutdown on December 16, 2026 after losing server access. The legacy `annas_search` / `annas_download` operations remain in `manage_import` for custom mirror overrides, but **OPDS (`manage_opds`)** is now the recommended discovery path. See [OPDS_GUIDE.md](OPDS_GUIDE.md).
 
 Anna's Archive acts as a metadata aggregator for shadow libraries.
 
