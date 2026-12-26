@@ -57,6 +57,7 @@
     { "name": "manage_library_operations", "description": "Library maintenance, database vacuum, and cache optimization" },
     { "name": "show_api_docs", "description": "Display documentation and schema for the Calibre MCP server" },
     { "name": "manage_system", "description": "System environment, Calibre binary detection, and server status" },
+    { "name": "manage_opds", "description": "Browse, search, and import from OPDS e-book catalogs; add or remove custom catalogs" },
     { "name": "manage_viewer", "description": "Open e-books in external viewers or browser-based reader" },
     { "name": "help_tool", "description": "Interactive guidance and help for Calibre MCP capabilities" },
     { "name": "show_book_prefab_card", "description": "Render rich UI prefab visual card for a selected book" },
