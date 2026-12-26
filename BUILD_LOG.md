@@ -4,6 +4,15 @@
 > This is NOT a changelog (functional changes) — it records build-process issues
 > so we can recover faster when a pattern repeats.
 
+## 2026-12-26 v1.11.0 (final rebuild with OPDS)
+
+Rebuilt after adding `manage_opds` (OPDS 1.2/2.0 client), installer 187.7 MB (`d70d4cf02009`), `.mcpb` 609.6 KB (`5cea27dd`).
+
+- **`.mcpb` Step 10 standalone launch failed with `ImportError: attempted relative import with no known parent package`** on `server.py` line 313 (`from .skills_encoding`). Converted all 3 relative imports in `server.py` to absolute `from calibre_mcp...`; Step 10 passed.
+- **Stale `.bak` files in `mcpb/`** tripped `mcpb/pack.ps1` Step 6 pollution check; removed before packing.
+- **Stale `webapp/frontend/.next/types/app/curated/page.ts`** tripped `tsc --noEmit` in `native/build.ps1` (page removed in 1.11.0). Deleted `.next/` and `out/` before rebuild; Next.js static export + PyInstaller + Tauri NSIS succeeded cleanly.
+- **CUA NSIS smoke test**: 13/13 phases passed (`all_passed=True`, 27/27 sidebar pages navigated, 189 backend requests, 0 log errors after rotating stale 2026-07-10 `backend-spawn.log`).
+
 ## 2026-12-24 v1.11.0
 
 Built in a fresh clone with Python 3.12 (Tauri CLI 2.11.2), installer 186 MB, backend 184 MB.
