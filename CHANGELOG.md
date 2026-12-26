@@ -1,7 +1,11 @@
 
-## [1.11.0] - 2026-12-24
+## [1.11.0] - 2026-12-26
 
 ### Added
+- **OPDS 1.2 / 2.0 catalog discovery (`manage_opds`)**: core portmanteau tool to list, add/remove,
+  browse, OpenSearch-query, and import from public OPDS catalogs (`standard-ebooks`, `gutenberg`,
+  `internet-archive`) or any user-configured local/remote OPDS feed (`CALIBRE_OPDS_CATALOGS`),
+  with read-only local duplicate detection against `metadata.db` (`docs/OPDS_GUIDE.md`).
 - **The desktop app runs beside a source checkout**: its backend has its own port, 11328
   (10720/10721 stay with the source checkout), its settings are in `%APPDATA%\ai.fleet.calibre-mcp`,
   its logs in `%LOCALAPPDATA%\ai.fleet.calibre-mcp\logs`.
@@ -33,6 +37,7 @@
 - Books without a cover showed a broken image in the inbox, reading and duplicates pages.
 - The backend stopped answering when the diagnostics page was opened.
 - The overview said the Calibre content server was online without looking.
+- `manage_import(operation="from_path")` was missing its branch guard and could not run; also added `opds_search` and `opds_import` operations.
 
 ### Changed
 - What was never written now says so instead of answering with nothing: format conversion, tag
