@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import colors from 'tailwindcss/colors';
 
 const config: Config = {
   content: [
@@ -16,7 +17,8 @@ const config: Config = {
         background: 'var(--background)',
         foreground: 'var(--foreground)',
         cream: '#f5f0e6',
-        amber: '#c9a227',
+        // A plain string would remove amber-50 to amber-950.
+        amber: { ...colors.amber, DEFAULT: '#c9a227' },
         slate: '#1a1f2e',
       },
     },
