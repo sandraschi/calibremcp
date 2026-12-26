@@ -11,7 +11,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/sandraschi/calibremcp/releases/download/v1.11.0/calibre-mcp-1.11.0.mcpb",
-      "fileSha256": "f791a2f887d4629b2700c2c7485ddd0a69de10fd0b866226cca2ef11eb9aa60d",
+      "fileSha256": "5cea27dda0155a14237b1536306f85923d20e5396c6893faa0309ecba5e6493d",
       "transport": {
         "type": "stdio"
       }

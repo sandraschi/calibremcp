@@ -270,8 +270,8 @@ class OpenLibraryMiddleware(Middleware):
     """
 
     async def on_call_tool(self, context, call_next):
-        from .db.database import get_database
-        from .library_paths import open_default_library
+        from calibre_mcp.db.database import get_database
+        from calibre_mcp.library_paths import open_default_library
 
         try:
             get_database()
@@ -310,7 +310,7 @@ if bridge_urls:
 # Bundled skills: MCP resources skill://<id>/SKILL.md (FastMCP 3.1 SkillsDirectoryProvider)
 _skills_root = Path(__file__).resolve().parent / "skills"
 if _skills_root.is_dir():
-    from .skills_encoding import install_skills_utf8_read_patch
+    from calibre_mcp.skills_encoding import install_skills_utf8_read_patch
 
     install_skills_utf8_read_patch([_skills_root])
 
