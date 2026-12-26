@@ -15,7 +15,6 @@
   "nsis_glob": "native/target/release/bundle/nsis/Calibre MCP_*_x64-setup.exe",
   "uninstall_registry_filter": "*Calibre MCP*",
   "nav_must_include": [
-    "Overview",
     "Libraries",
     "Books",
     "Search",

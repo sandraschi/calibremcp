@@ -40,6 +40,8 @@ if src_path.exists():
 # Now try importing calibre_mcp
 _calibre_mcp_available = False
 try:
+    # server first: it registers the tools, so entering through a tool module is a circular import
+    import calibre_mcp.server  # noqa: F401
     import calibre_mcp.tools  # noqa: F401
     from calibre_mcp.tools.prefab import register_prefab_tools
 

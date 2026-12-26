@@ -3,13 +3,13 @@
 import {
   type Book,
   type DuplicateGroup,
-  getBookCoverUrl,
   getBookReaderUrl,
   getDuplicateBooks,
   ratingToFiveStarCount,
 } from '@/common/api';
 import { AuthorLinks } from '@/components/authors/author-links';
 import { BookModal } from '@/components/books/book-modal';
+import { CoverThumb } from '@/components/books/cover-thumb';
 import {
   AlertCircle,
   BookOpen,
@@ -150,8 +150,8 @@ export default function DuplicatesPage() {
                     className="p-4 rounded-lg bg-slate-900/60 border border-slate-700 hover:border-slate-600 transition-colors flex gap-4"
                   >
                     {/* Cover Thumbnail */}
-                    <img
-                      src={getBookCoverUrl(book.id)}
+                    <CoverThumb
+                      bookId={book.id}
                       alt={book.title}
                       className="w-16 h-24 object-cover rounded bg-slate-800 shrink-0 cursor-pointer shadow"
                       onClick={() => setSelectedBook(book)}

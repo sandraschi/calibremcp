@@ -17,6 +17,10 @@ Built in a fresh clone with Python 3.12 (Tauri CLI 2.11.2), installer 186 MB, ba
   there passed. CI uses 3.12: run the tests with it too.
 - **The packed bundle had old prompts**: `mcpb-pack.ps1` copies `assets/prompts` over
   `mcpb/assets/prompts`. Edit the files in `assets/prompts`.
+- **First screen test failed (2026-12-26).** The app log had a circular import: `app/mcp/client.py` loaded a
+  tool module before `calibre_mcp.server`, so the first tool registration broke off and a second one hid it.
+  Pages and routes all worked, so read the server log for ERROR lines too. `nav_must_include` must not name
+  the start page. The log check reads the whole file, including errors of older versions.
 - **Start time**: the installed server needs about 40 seconds before it answers an AI app (13 to unpack,
   the rest to load the unpacked files), 12 seconds from source. With another build running it took 50
   to 90 seconds, and Claude Desktop gives up after 60. A folder instead of a single file would avoid it.

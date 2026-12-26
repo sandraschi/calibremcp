@@ -29,6 +29,8 @@
 - `manage_library_operations`: `analyze_series`, `merge_series` and `list_books` failed on every
   call. Merging shows its plan first (`dry_run`) and numbers the books after the last one.
 - The search and sort forms, book pages and series pages in the desktop app.
+- The chat page opened scrolled into an empty area. The sidebar and the page now scroll separately.
+- Books without a cover showed a broken image in the inbox, reading and duplicates pages.
 - The backend stopped answering when the diagnostics page was opened.
 - The overview said the Calibre content server was online without looking.
 

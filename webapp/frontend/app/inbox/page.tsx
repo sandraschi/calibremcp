@@ -1,7 +1,8 @@
 'use client';
 
-import { type Book, getBookCoverUrl, getBooks } from '@/common/api';
+import { type Book, getBooks } from '@/common/api';
 import { BACKEND_HINT } from '@/common/runtime';
+import { CoverThumb } from '@/components/books/cover-thumb';
 import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 
@@ -99,14 +100,10 @@ function InboxPageInner() {
               key={b.id}
               className="rounded-lg border border-slate-600 bg-slate-800/50 p-4 flex gap-4 items-center"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={getBookCoverUrl(b.id)}
+              <CoverThumb
+                bookId={b.id}
                 alt=""
-                width={48}
-                height={72}
-                className="rounded object-cover bg-slate-700"
-                loading="lazy"
+                className="w-12 h-[72px] shrink-0 rounded object-cover bg-slate-700"
               />
               <div className="min-w-0">
                 <Link

@@ -5,7 +5,6 @@ import {
   type PrioritizedBook,
   type ReadingStatisticsResult,
   type UnreadPriorityResult,
-  getBookCoverUrl,
   getBookReaderUrl,
   getReadingStatistics,
   getUnreadPriority,
@@ -13,6 +12,7 @@ import {
 } from '@/common/api';
 import { AuthorLinks } from '@/components/authors/author-links';
 import { BookModal } from '@/components/books/book-modal';
+import { CoverThumb } from '@/components/books/cover-thumb';
 import {
   AlertCircle,
   BookCheck,
@@ -185,8 +185,8 @@ export default function ReadingPage() {
                       </span>
 
                       {/* Cover */}
-                      <img
-                        src={getBookCoverUrl(book.id)}
+                      <CoverThumb
+                        bookId={book.id}
                         alt={book.title}
                         className="w-12 h-16 object-cover rounded bg-slate-900 shrink-0 cursor-pointer shadow"
                         onClick={() => setSelectedBook(book as Book)}
