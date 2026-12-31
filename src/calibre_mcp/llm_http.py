@@ -63,7 +63,7 @@ def extract_assistant_text(data: dict[str, Any]) -> str:
 async def chat_complete(
     messages: list[dict[str, str]],
     *,
-    model: str = "llama3.2",
+    model: str = "gemma4:12b",
     stream: bool = False,
     provider: str | None = None,
     base_url: str | None = None,

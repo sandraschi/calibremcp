@@ -2059,7 +2059,7 @@ export async function listLlmModels(params?: {
 
 export async function llmChat(
   messages: { role: string; content: string }[],
-  model = 'llama3.2',
+  model = 'gemma4:12b',
   options?: { provider?: string; base_url?: string },
 ): Promise<Record<string, unknown>> {
   return postJson(
@@ -2077,7 +2077,7 @@ export async function llmChat(
 
 export async function llmAgenticChat(
   messages: { role: string; content: string }[],
-  model = 'llama3.2',
+  model = 'gemma4:12b',
   options?: { provider?: string; base_url?: string },
 ): Promise<Record<string, unknown>> {
   return postJson(

@@ -222,7 +222,7 @@ export default function ChatPage() {
             role: x.role,
             content: x.content,
           })),
-          model: model || 'llama3.2',
+          model: model || 'gemma4:12b',
         }),
       });
       const text = await res.text();
@@ -305,7 +305,7 @@ export default function ChatPage() {
             type="text"
             value={model}
             onChange={(e) => setModel(e.target.value)}
-            placeholder="llama3.2"
+            placeholder="gemma4:12b"
             className="px-4 py-2 rounded-lg bg-zinc-800 border border-zinc-600 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber w-36"
           />
         </div>

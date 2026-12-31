@@ -256,7 +256,7 @@ async def list_models(
 @router.post("/chat")
 async def chat(
     messages: list[dict[str, str]] = Body(...),
-    model: str = Body("llama3.2", description="Model name"),
+    model: str = Body("gemma4:12b", description="Model name"),
     stream: bool = Body(False),
     provider: str | None = Body(None),
     base_url: str | None = Body(None),
@@ -310,7 +310,7 @@ async def chat(
 @router.post("/agentic")
 async def agentic_chat(
     messages: list[dict[str, str]] = Body(...),
-    model: str = Body("llama3.2"),
+    model: str = Body("gemma4:12b"),
     provider: str | None = Body(None),
     base_url: str | None = Body(None),
 ):
