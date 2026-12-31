@@ -132,7 +132,7 @@ def run_calibredb_sync(
         direct_cmd += ["--library-path", str(lib_path)]
     logger.debug("calibredb (direct): %s", " ".join(direct_cmd))
     try:
-        proc = subprocess.run(direct_cmd, capture_output=True, timeout=timeout)
+        proc = subprocess.run(direct_cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired as e:
         raise _server_error(f"calibredb timed out after {timeout}s. The library may be on a slow/network drive.") from e
     except OSError as e:
@@ -153,7 +153,7 @@ def run_calibredb_sync(
         server_cmd = [*_server_prefix(calibredb, server_url, username, password, lib_path), *subcmd_args]
         logger.info("Library locked by running Calibre; retrying via content server %s", server_url)
         try:
-            proc2 = subprocess.run(server_cmd, capture_output=True, timeout=timeout)
+            proc2 = subprocess.run(server_cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
         except subprocess.TimeoutExpired as e:
             raise _server_error(f"calibredb (content server) timed out after {timeout}s.") from e
         except OSError as e:
@@ -180,6 +180,7 @@ async def run_calibredb(
     logger.debug("calibredb (direct): %s", " ".join(direct_cmd))
     process = await asyncio.create_subprocess_exec(
         *direct_cmd,
+        stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
@@ -208,6 +209,7 @@ async def run_calibredb(
         logger.info("Library locked by running Calibre; retrying via content server %s", server_url)
         process2 = await asyncio.create_subprocess_exec(
             *server_cmd,
+            stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
