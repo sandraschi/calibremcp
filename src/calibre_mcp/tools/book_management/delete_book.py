@@ -101,7 +101,7 @@ async def delete_book_helper(
 
     Args:
         book_id: ID of the book to delete (can be numeric ID or UUID)
-        delete_files: Whether to delete the book's files from disk (default: True)
+        delete_files: True deletes the files for good (default). False moves them to Calibre's trash bin
         force: If True, skip dependency checks (default: False)
         library_path: Optional path to the Calibre library
 
@@ -154,11 +154,9 @@ async def delete_book_helper(
                 str(lib_path),
             ]
 
-            # Add file deletion flag
+            # Without --permanent, Calibre moves the files to the library's trash bin
             if delete_files:
-                cmd.append("--permanent")  # Permanently delete files
-            else:
-                cmd.append("--dont-delete")  # Keep files, only remove from library
+                cmd.append("--permanent")
 
             from .calibredb_runner import run_calibredb
 

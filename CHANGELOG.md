@@ -1,4 +1,16 @@
 
+## [Unreleased]
+
+### Fixed
+- **Adding, changing and deleting books, and editing comments, never answered in AI apps**
+  (Windows): `calibredb` inherited the connection to the AI app and waited on it. The same was
+  true for FineReader OCR.
+- Adding a book with a publisher, a rating or `fetch_metadata=False`, changing a cover or an ISBN,
+  and deleting with `delete_files=False` failed on every call: `calibredb` has no such options.
+  `delete_files=False` now moves the files to Calibre's trash bin. `convert_to` says that
+  converting is a separate step.
+- Several authors given as a list became one author with a comma in the name.
+
 ## [1.11.0] - 2026-12-26
 
 ### Added

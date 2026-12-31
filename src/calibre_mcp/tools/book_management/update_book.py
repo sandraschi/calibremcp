@@ -6,6 +6,8 @@ in the Calibre library. Uses calibredb CLI or BookService for proper integration
 """
 
 import shutil
+import sqlite3
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -88,6 +90,12 @@ def _get_library_path(library_path: str | None = None) -> Path:
     )
 
 
+def _identifiers(lib_path: Path, book_id: str) -> dict[str, str]:
+    """The identifiers (isbn, doi, ...) that the book has now."""
+    with closing(sqlite3.connect(f"{(lib_path / 'metadata.db').as_uri()}?mode=ro", uri=True)) as db:
+        return dict(db.execute("SELECT type, val FROM identifiers WHERE book = ?", (book_id,)))
+
+
 async def update_book_helper(
     book_id: str,
     metadata: dict[str, Any] | None = None,
@@ -101,7 +109,7 @@ async def update_book_helper(
     Update a book's metadata and properties in the Calibre library.
 
     Uses calibredb set_metadata for metadata updates, or BookService for direct database updates.
-    For cover updates, uses calibredb set_metadata with --cover option.
+    For cover updates, uses calibredb set_metadata with the cover field.
 
     Args:
         book_id: ID of the book to update (can be numeric ID or UUID)
@@ -168,7 +176,7 @@ async def update_book_helper(
 
                 if "authors" in metadata and metadata["authors"]:
                     authors_str = (
-                        ", ".join(metadata["authors"])
+                        " & ".join(metadata["authors"])  # a comma belongs to the name
                         if isinstance(metadata["authors"], list)
                         else str(metadata["authors"])
                     )
@@ -199,7 +207,10 @@ async def update_book_helper(
                     updated_fields.append("rating")
 
                 if "isbn" in metadata and metadata["isbn"]:
-                    cmd.extend(["--field", f"isbn:{metadata['isbn']}"])
+                    # calibredb has no isbn field, and replaces all identifiers at once
+                    identifiers = {**_identifiers(lib_path, str(book_id)), "isbn": metadata["isbn"]}
+                    joined = ",".join(f"{kind}:{value}" for kind, value in identifiers.items())
+                    cmd.extend(["--field", f"identifiers:{joined}"])
                     updated_fields.append("isbn")
 
                 if "languages" in metadata and metadata["languages"]:
@@ -220,7 +231,7 @@ async def update_book_helper(
                 cover_path_obj = Path(cover_path)
                 if not cover_path_obj.exists():
                     raise FileNotFoundError(f"Cover image not found: {cover_path}")
-                cmd.extend(["--cover", str(cover_path_obj)])
+                cmd.extend(["--field", f"cover:{cover_path_obj}"])
                 updated_fields.append("cover")
 
             # Execute calibredb command (direct, with content-server fallback

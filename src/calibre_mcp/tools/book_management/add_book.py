@@ -105,8 +105,8 @@ async def add_book_helper(
     Args:
         file_path: Path to the book file to add
         metadata: Optional metadata to override extracted metadata
-        fetch_metadata: Whether to fetch metadata from online sources (default: True)
-        convert_to: Convert the book to this format before adding (optional)
+        fetch_metadata: No effect here. calibredb reads the metadata inside the file and never goes online
+        convert_to: Not supported by calibredb: gives an error that names the tool to use instead
         library_path: Path to the Calibre library (optional, auto-detected if not provided)
 
     Returns:
@@ -124,6 +124,12 @@ async def add_book_helper(
         MCPServerError: If there's an error adding the book
     """
     try:
+        if convert_to:
+            raise MCPServerError(
+                "calibredb cannot convert while adding. Add the book without convert_to, "
+                "then use manage_files(operation='convert')."
+            )
+
         # Validate input file
         file_path_obj = Path(file_path)
         if not file_path_obj.exists():
@@ -154,13 +160,14 @@ async def add_book_helper(
         ]
 
         # Add metadata overrides if provided
+        later_fields: list[str] = []
         if metadata:
             if "title" in metadata and metadata["title"]:
                 cmd.extend(["--title", str(metadata["title"])])
             if "authors" in metadata and metadata["authors"]:
-                # Calibre expects comma-separated authors
+                # Calibre separates authors with "&"; a comma belongs to the name
                 authors_str = (
-                    ", ".join(metadata["authors"])
+                    " & ".join(metadata["authors"])
                     if isinstance(metadata["authors"], list)
                     else str(metadata["authors"])
                 )
@@ -172,10 +179,11 @@ async def add_book_helper(
                 cmd.extend(["--series", str(metadata["series"])])
             if "series_index" in metadata and metadata["series_index"] is not None:
                 cmd.extend(["--series-index", str(metadata["series_index"])])
+            # calibredb add has no option for these two: they are set once the book is in
             if "publisher" in metadata and metadata["publisher"]:
-                cmd.extend(["--publisher", str(metadata["publisher"])])
+                later_fields.extend(["--field", f"publisher:{metadata['publisher']}"])
             if "rating" in metadata and metadata["rating"] is not None:
-                cmd.extend(["--rating", str(metadata["rating"])])
+                later_fields.extend(["--field", f"rating:{metadata['rating']}"])
             if "isbn" in metadata and metadata["isbn"]:
                 cmd.extend(["--isbn", str(metadata["isbn"])])
             if "languages" in metadata and metadata["languages"]:
@@ -185,15 +193,6 @@ async def add_book_helper(
                     else str(metadata["languages"])
                 )
                 cmd.extend(["--languages", lang_str])
-
-        # Disable metadata fetching if requested
-        if not fetch_metadata:
-            cmd.append("--dont-download-cover")
-            cmd.append("--dont-read-metadata")
-
-        # Add format conversion if requested
-        if convert_to:
-            cmd.extend(["--convert", convert_to.upper()])
 
         from .calibredb_runner import run_calibredb
 
@@ -231,6 +230,14 @@ async def add_book_helper(
             raise MCPServerError(f"Book was added but could not determine book ID. calibredb output: {output}")
 
         logger.info(f"Successfully added book with ID: {book_id}")
+
+        if later_fields:
+            result = await run_calibredb(["set_metadata", str(book_id), *later_fields], lib_path=str(lib_path))
+            if result.returncode != 0:
+                raise MCPServerError(
+                    f"The book was added with ID {book_id}, but its publisher or rating could not be set: "
+                    f"{result.stderr or 'Unknown error'}"
+                )
 
         # Retrieve the added book to return complete information
         from .get_book import get_book_helper
