@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "smoke_version": 25,
+  "product": "Calibre MCP",
+  "installer": "Calibre MCP_1.11.0_x64-setup.exe",
+  "installer_sha256": "d70d4cf020099a722f2121d00c92a6479d3c9b069c9f813671f68e12423672a3",
+  "installer_size": 196769163,
+  "pywinauto": true,
+  "backend_receipt_proof": true,
+  "phases": [
+    {
+      "name": "Kill stale processes",
+      "ok": true
+    },
+    {
+      "name": "Install NSIS",
+      "ok": true
+    },
+    {
+      "name": "Launch app",
+      "ok": true
+    },
+    {
+      "name": "Verify window",
+      "ok": true
+    },
+    {
+      "name": "Screenshot",
+      "ok": true
+    },
+    {
+      "name": "Feature route",
+      "ok": true
+    },
+    {
+      "name": "Check diagnostics",
+      "ok": true
+    },
+    {
+      "name": "WebView bridge",
+      "ok": true
+    },
+    {
+      "name": "Nav click-through",
+      "ok": true
+    },
+    {
+      "name": "Backend-receipt proof",
+      "ok": true
+    },
+    {
+      "name": "Analyze app logs",
+      "ok": true
+    },
+    {
+      "name": "No terminals opened by the app",
+      "ok": true
+    },
+    {
+      "name": "Uninstall",
+      "ok": true
+    }
+  ],
+  "passed": 13,
+  "failed": 0,
+  "all_passed": true,
+  "finished_at": "2026-12-26T10:34:32.217240+00:00"
+}
